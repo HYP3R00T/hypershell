@@ -13,7 +13,7 @@ PanelWindow {
     id: corner
 
     required property ShellScreen targetScreen
-    required property NotchPalette themePalette
+    required property CarbonPalette themePalette
     required property bool enabledForTheme
     required property bool blockedByFullscreen
     required property bool motionEnabled
@@ -38,6 +38,12 @@ PanelWindow {
         const byKey = new Map();
         for (const row of history.rows.concat(bridgeReady ? liveRows : current.rows)) byKey.set(row.key, row);
         return [...byKey.values()].sort((a, b) => b.time - a.time).slice(0, 50);
+    }
+
+    PanelReveal {
+        id: drawerReveal
+        open: corner.open
+        motionEnabled: corner.motionEnabled && corner.visible
     }
 
     screen: targetScreen
@@ -259,7 +265,13 @@ PanelWindow {
         Keys.onEscapePressed: corner.dismiss()
 
         TapHandler {
-            onTapped: corner.pinDrawer()
+            onTapped: eventPoint => {
+                const triggerPoint = hotCorner.mapFromItem(pane, eventPoint.position);
+                if (corner.pinned && hotCorner.contains(triggerPoint))
+                    corner.dismiss();
+                else
+                    corner.pinDrawer();
+            }
         }
 
         HoverHandler {
@@ -334,16 +346,13 @@ PanelWindow {
             anchors { top: parent.top; right: parent.right }
             anchors.topMargin: Math.max(0, corner.bezel - 1)
             anchors.rightMargin: Math.max(0, corner.bezel - 1)
-            width: corner.open ? corner.drawerWidth : 0
-            height: corner.open ? heading.height + list.height + 12 : 0
+            property real contentHeight: heading.height + list.height + 12
+            width: corner.drawerWidth * drawerReveal.progress
+            height: contentHeight * drawerReveal.progress
 
-            Behavior on width {
-                enabled: corner.motionEnabled
-                NumberAnimation { duration: corner.open ? 220 : 150; easing.type: Easing.OutCubic }
-            }
-            Behavior on height {
-                enabled: corner.motionEnabled
-                NumberAnimation { duration: corner.open ? 220 : 150; easing.type: Easing.OutCubic }
+            Behavior on contentHeight {
+                enabled: corner.motionEnabled && drawerReveal.progress === 1
+                NumberAnimation { duration: drawerReveal.openDuration; easing.type: Easing.OutCubic }
             }
 
             Item {

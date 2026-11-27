@@ -70,8 +70,8 @@ local function update_console()
     end
   end
 
-  local command = 'data="$HOME/.config/omarchy/themes/carbon/notch/notch-data.py"; '
-    .. '[ -f "$data" ] || data="$HOME/.config/omarchy/themes/linear-carbon/notch/notch-data.py"; '
+  local command = 'data="$HOME/.config/omarchy/themes/carbon/shell/notch-data.py"; '
+    .. '[ -f "$data" ] || data="$HOME/.config/omarchy/themes/linear-carbon/shell/notch-data.py"; '
     .. 'python3 "$data" quake-color'
   local changed = false
   for pid in pairs(styled_agents) do

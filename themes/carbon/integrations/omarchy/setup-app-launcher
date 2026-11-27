@@ -2,7 +2,7 @@
 set -euo pipefail
 
 source_dir="${OMARCHY_PATH:-/usr/share/omarchy}/shell/plugins/dock"
-theme_notch=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+integration_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 plugin_id="${USER:-$(id -un)}.dock"
 clone="$HOME/.config/omarchy/plugins/$plugin_id"
 marker="$clone/.linear-carbon-launcher"
@@ -16,7 +16,7 @@ fingerprint() (
 )
 
 cp -aL "$source_dir" "$stage/dock"
-patch --batch --forward --fuzz=0 -d "$stage/dock" -p1 <"$theme_notch/app-launcher.patch"
+patch --batch --forward --fuzz=0 -d "$stage/dock" -p1 <"$integration_dir/app-launcher.patch"
 
 if [[ -e "$clone" || -L "$clone" ]]; then
   if [[ ! -f "$marker" ]] || ! fingerprint "$clone" | cmp -s - "$marker"; then

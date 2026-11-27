@@ -13,7 +13,7 @@ import "/usr/share/omarchy/shell/plugins/panels/network/Model.js" as NetModel
 Item {
     id: hub
     required property bool active
-    required property NotchPalette themePalette
+    required property CarbonPalette themePalette
     signal dismissRequested()
     readonly property color ink: themePalette.ink
     readonly property color muted: themePalette.muted

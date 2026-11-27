@@ -8,7 +8,7 @@ import "/usr/share/omarchy/shell/plugins/panels/clock/Model.js" as ClockModel
 ColumnLayout {
     id: calendar
 
-    required property NotchPalette themePalette
+    required property CarbonPalette themePalette
     required property date today
     property date month: firstOfMonth(today)
     property var shellSettings: ({})

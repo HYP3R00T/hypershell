@@ -11,7 +11,7 @@ PanelWindow {
 
     required property bool panelVisible
     required property ShellScreen targetScreen
-    required property NotchPalette themePalette
+    required property CarbonPalette themePalette
     required property int bezel
     required property int curveRadius
     required property int bottomInset

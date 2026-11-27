@@ -2,7 +2,7 @@
 set -euo pipefail
 
 source_dir="${OMARCHY_PATH:-/usr/share/omarchy}/shell/plugins/menu"
-theme_notch=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+integration_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 plugin_id="${USER:-$(id -un)}.menu"
 clone="$HOME/.config/omarchy/plugins/$plugin_id"
 marker="$clone/.linear-carbon-menu"
@@ -16,7 +16,7 @@ fingerprint() (
 )
 
 cp -aL "$source_dir" "$stage/menu"
-patch --batch --forward --fuzz=0 -d "$stage/menu" -p1 <"$theme_notch/omarchy-menu.patch"
+patch --batch --forward --fuzz=0 -d "$stage/menu" -p1 <"$integration_dir/omarchy-menu.patch"
 
 if [[ -e "$clone" || -L "$clone" ]]; then
   if [[ ! -f "$marker" ]] || ! fingerprint "$clone" | cmp -s - "$marker"; then

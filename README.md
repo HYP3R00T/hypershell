@@ -6,7 +6,7 @@ Run `mise run site` to open the [interactive website preview](website/).
 
 ## Themes
 
-[**Carbon**](themes/carbon/) pairs charcoal surfaces with a silver accent and
+[**Carbon**](themes/carbon/) pairs charcoal surfaces with blue accents and
 muted syntax colors.
 It includes a matching wallpaper and colors for the shell, Hyprland, the
 terminal, and Chromium-family browsers.
@@ -15,14 +15,8 @@ terminal, and Chromium-family browsers.
 
 ### Install Carbon
 
-Run these commands from the repository root on an Omarchy workstation. If you
-have a local Carbon theme, the copy updates files with matching names.
-
-```sh
-mkdir -p "$HOME/.config/omarchy/themes"
-cp -R themes/carbon "$HOME/.config/omarchy/themes/"
-omarchy theme set "Carbon"
-```
+Follow the [Carbon installation guide](themes/carbon/README.md) to apply the theme
+and enable the optional desktop panels.
 
 ### Develop Carbon locally
 
@@ -37,24 +31,6 @@ ln -sT "$PWD/themes/carbon" "$HOME/.config/omarchy/themes/carbon"
 Edit the files in `themes/carbon/` and run `omarchy theme set "Carbon"`
 to preview your changes. Omarchy rebuilds its active theme when you run that
 command, including the generated application colors and wallpaper.
-
-### Enable the Carbon notch
-
-The optional notch is a separate Quickshell panel. It reads the Carbon
-palette from `colors.toml` and provides workspace indicators, a clock, and
-quick controls. It runs alongside the standard Omarchy bar.
-
-With Carbon installed, enable its notch on an Omarchy desktop with
-Quickshell and Python 3.11 or newer. Run once from the repository root:
-
-```sh
-omarchy hook install theme-set themes/carbon/notch/linear-carbon-notch
-omarchy hook install post-boot themes/carbon/notch/linear-carbon-notch
-omarchy theme set "Carbon"
-```
-
-Selecting Carbon starts the notch. Switching themes stops it, and
-logging into Omarchy restores it when Carbon is the active theme.
 
 ## Install standalone wallpapers
 

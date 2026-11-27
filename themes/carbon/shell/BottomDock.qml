@@ -14,7 +14,7 @@ PanelWindow {
 
     required property bool themeActive
     required property bool motionEnabled
-    required property NotchPalette themePalette
+    required property CarbonPalette themePalette
     required property ShellScreen targetScreen
     required property int bezel
     required property int curveRadius
@@ -485,132 +485,17 @@ PanelWindow {
         bottomInset: bar.overlayBottomInset
     }
 
-    PanelWindow {
-        id: calendarOverlay
-        screen: bar.targetScreen
+    CalendarPopup {
+        targetScreen: bar.targetScreen
         visible: bar.visible
-        anchors { left: true; right: true; top: true; bottom: true }
-        exclusionMode: ExclusionMode.Ignore
-        color: "transparent"
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "linear-carbon-calendar"
-        WlrLayershell.keyboardFocus: bar.calendarOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-        mask: Region {
-            width: bar.calendarOpen ? calendarOverlay.width : 0
-            height: bar.calendarOpen ? calendarOverlay.height : 0
-        }
-
-        readonly property int calendarWidth: Math.min(320, Math.max(0,
-            width - 2 * (bar.bezel + bar.curveRadius)))
-        readonly property int calendarHeight: Math.ceil(calendarPane.implicitHeight) + 24
-        property real revealProgress: 0
-
-        Connections {
-            target: bar
-            function onCalendarOpenChanged() {
-                calendarMotion.stop();
-                const opening = bar.calendarOpen;
-                const target = opening ? 1 : 0;
-                if (bar.motionEnabled && bar.visible) {
-                    calendarMotion.to = target;
-                    calendarMotion.easing.type = opening ? Easing.OutCubic : Easing.InOutSine;
-                    calendarMotion.start();
-                } else {
-                    calendarOverlay.revealProgress = target;
-                }
-                if (opening) calendarCard.forceActiveFocus();
-            }
-        }
-
-        NumberAnimation {
-            id: calendarMotion
-            target: calendarOverlay
-            property: "revealProgress"
-            duration: 240
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.AllButtons
-            onClicked: bar.calendarOpen = false
-        }
-
-        Shape {
-            id: calendarShape
-            anchors.fill: parent
-            visible: calendarCard.width > 0 && calendarCard.height > 0
-            preferredRendererType: Shape.CurveRenderer
-            readonly property real leftEdge: calendarCard.x
-            readonly property real rightEdge: width - bar.bezel
-            readonly property real topEdge: calendarCard.y
-            readonly property real bottomEdge: calendarCard.y + calendarCard.height
-            readonly property real dockEdge: bottomEdge - 1
-            readonly property real curve: Math.max(0, Math.min(bar.curveRadius,
-                (rightEdge - leftEdge) / 2, (dockEdge - topEdge) / 2))
-
-            ShapePath {
-                fillColor: bar.themePalette.frame
-                strokeWidth: -1
-                startX: calendarShape.leftEdge - calendarShape.curve
-                startY: calendarShape.dockEdge
-
-                PathArc {
-                    x: calendarShape.leftEdge
-                    y: calendarShape.dockEdge - calendarShape.curve
-                    radiusX: calendarShape.curve
-                    radiusY: calendarShape.curve
-                    direction: PathArc.Counterclockwise
-                }
-                PathLine { x: calendarShape.leftEdge; y: calendarShape.topEdge + calendarShape.curve }
-                PathArc {
-                    x: calendarShape.leftEdge + calendarShape.curve
-                    y: calendarShape.topEdge
-                    radiusX: calendarShape.curve
-                    radiusY: calendarShape.curve
-                }
-                PathLine { x: calendarShape.rightEdge - calendarShape.curve; y: calendarShape.topEdge }
-                PathArc {
-                    x: calendarShape.rightEdge
-                    y: calendarShape.topEdge - calendarShape.curve
-                    radiusX: calendarShape.curve
-                    radiusY: calendarShape.curve
-                    direction: PathArc.Counterclockwise
-                }
-                PathLine { x: calendarShape.rightEdge + 1; y: calendarShape.topEdge - calendarShape.curve }
-                PathLine { x: calendarShape.rightEdge + 1; y: calendarShape.bottomEdge }
-                PathLine { x: calendarShape.leftEdge - calendarShape.curve; y: calendarShape.bottomEdge }
-                PathLine { x: calendarShape.leftEdge - calendarShape.curve; y: calendarShape.dockEdge }
-            }
-        }
-
-        FocusScope {
-            id: calendarCard
-            anchors { right: parent.right; bottom: parent.bottom }
-            anchors.rightMargin: bar.bezel - 1
-            anchors.bottomMargin: bar.overlayBottomInset
-            width: Math.round(calendarOverlay.calendarWidth * calendarOverlay.revealProgress)
-            height: Math.round(calendarOverlay.calendarHeight * calendarOverlay.revealProgress)
-            focus: true
-            clip: true
-            Keys.onEscapePressed: bar.calendarOpen = false
-
-            MouseArea {
-                anchors.fill: parent
-                acceptedButtons: Qt.AllButtons
-            }
-
-            Loader {
-                id: calendarPane
-                active: bar.calendarOpen || calendarOverlay.revealProgress > 0
-                anchors { top: parent.top; right: parent.right }
-                anchors.margins: 12
-                width: Math.max(0, calendarOverlay.calendarWidth - 24)
-                sourceComponent: PanelCalendar {
-                    themePalette: bar.themePalette
-                    today: bar.today
-                }
-            }
-        }
+        open: bar.calendarOpen
+        motionEnabled: bar.motionEnabled
+        themePalette: bar.themePalette
+        bezel: bar.bezel
+        curveRadius: bar.curveRadius
+        bottomInset: bar.overlayBottomInset
+        today: bar.today
+        onDismissed: bar.calendarOpen = false
     }
 
     component AppIcon: Image {

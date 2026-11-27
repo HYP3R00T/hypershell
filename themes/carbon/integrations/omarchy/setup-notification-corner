@@ -2,7 +2,7 @@
 set -euo pipefail
 
 source_dir="${OMARCHY_PATH:-/usr/share/omarchy}/shell/plugins/notifications"
-theme_notch=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+integration_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 plugin_id="${USER:-$(id -un)}.notifications"
 clone="$HOME/.config/omarchy/plugins/$plugin_id"
 marker="$clone/.linear-carbon-notification-bridge"
@@ -15,7 +15,7 @@ fingerprint() (
         sort -z | xargs -0 -r sha256sum
 )
 
-python3 "$theme_notch/notification-service-bridge.py" "$source_dir/Service.qml" > "$stage/Service.qml"
+python3 "$integration_dir/notification-service-bridge.py" "$source_dir/Service.qml" > "$stage/Service.qml"
 
 if [[ -e "$clone" || -L "$clone" ]]; then
     if [[ ! -f "$marker" ]] || ! fingerprint "$clone" | cmp -s - "$marker"; then

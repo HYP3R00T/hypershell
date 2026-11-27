@@ -33,7 +33,7 @@ FocusScope {
 
     required property bool motionEnabled
     required property int curveRadius
-    required property NotchPalette themePalette
+    required property CarbonPalette themePalette
     required property var workspaceEntries
     required property string timeLabel
     property real availableHeight: 450
@@ -48,29 +48,24 @@ FocusScope {
     readonly property UPowerDevice battery: UPower.displayDevice
     readonly property real chargeLevel: Math.max(0, Math.min(1, battery?.percentage ?? 0))
 
-    property real morph: pinned ? 1 : 0
     readonly property int reservedWorkspaceMarks: 7
     readonly property int workspaceMarkPitch: 7
     readonly property int statusHeight: 10
     readonly property int headerInset: 18
     readonly property int clockClearance: 10
     property real workspaceExtraWidth: Math.max(0, workspaceEntries.length - reservedWorkspaceMarks) * 2 * workspaceMarkPitch
-    property real controlsProgress: pinned ? 1 : 0
+    readonly property real controlsProgress: controlsReveal.progress
     readonly property int controlsTopInset: 7
     readonly property int controlsBottomInset: 12
     readonly property real maxControlHeight: Math.max(0, availableHeight - header.height - controlsTopInset - controlsBottomInset)
-    implicitWidth: 210 + workspaceExtraWidth + 20 * morph + 246 * controlsProgress
+    implicitWidth: 210 + workspaceExtraWidth + 266 * controlsProgress
     readonly property int collapsedHeight: header.height
     implicitHeight: collapsedHeight + controlsProgress * (Math.min(maxControlHeight, controls.implicitHeight) + controlsTopInset + controlsBottomInset)
 
-    Behavior on controlsProgress {
-        enabled: island.motionEnabled
-        NumberAnimation { duration: island.pinned ? 210 : 155; easing.type: Easing.OutCubic }
-    }
-
-    Behavior on morph {
-        enabled: island.motionEnabled
-        NumberAnimation { duration: island.pinned ? 265 : 175; easing.type: Easing.OutCubic }
+    PanelReveal {
+        id: controlsReveal
+        open: island.pinned
+        motionEnabled: island.motionEnabled
     }
 
     Behavior on workspaceExtraWidth {
@@ -267,10 +262,10 @@ FocusScope {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         clip: true
-        opacity: Math.max(0, Math.min(1, (island.morph - 0.22) / 0.62))
+        opacity: Math.max(0, Math.min(1, (island.controlsProgress - 0.22) / 0.62))
         visible: opacity > 0
 
-        NotchControls {
+        SystemControls {
             id: controls
             themePalette: island.themePalette
             anchors.fill: parent

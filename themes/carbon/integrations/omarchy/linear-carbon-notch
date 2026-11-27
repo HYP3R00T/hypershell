@@ -15,23 +15,41 @@ if [[ -r "$state/current/theme.name" ]]; then
   read -r theme <"$state/current/theme.name" || true
 fi
 
-config="$HOME/.config/omarchy/themes/carbon/notch/shell.qml"
-if [[ ! -f "$config" ]]; then
-  config="$HOME/.config/omarchy/themes/linear-carbon/notch/shell.qml"
-fi
+config=""
+for theme_dir in "$HOME/.config/omarchy/themes/"{carbon,linear-carbon}; do
+  if [[ -f "$theme_dir/shell/shell.qml" ]]; then
+    config=$(realpath -e -- "$theme_dir/shell/shell.qml")
+    break
+  fi
+done
+
+stop_legacy_shells() {
+  local theme_dir="${config%/shell/shell.qml}" ids id
+  # Identify running instances from before the directory move by their old config paths.
+  ids=$(qs list --all --json 9>&- 2>/dev/null |
+    jq -r --arg old "$theme_dir/notch/shell.qml" \
+      --arg alias "${theme_dir%/*}/linear-carbon/notch/shell.qml" \
+      '.[] | select(.config_path == $old or .config_path == $alias) | .id') || return 0
+  while IFS= read -r id; do
+    if [[ -n "$id" ]]; then
+      qs kill --id "$id" 9>&- || true
+    fi
+  done <<<"$ids"
+}
+
 instances=""
-if [[ -f "$config" ]]; then
-  config=$(realpath -e -- "$config")
+if [[ -n "$config" ]]; then
   instances=$(LC_ALL=C qs list -p "$config" 9>&- 2>/dev/null || true)
 fi
 
-if [[ ( "$theme" == carbon || "$theme" == linear-carbon ) && -f "$config" ]]; then
+if [[ ( "$theme" == carbon || "$theme" == linear-carbon ) && -n "$config" ]]; then
   if [[ "$instances" != *"Process ID:"* ]]; then
-    qs -n -d -p "$config" 9>&-
+    qs -n -d -p "$config" 9>&- || true
     # Keep the stock bar available if the replacement QML could not load.
     instances=$(LC_ALL=C qs list -p "$config" 9>&- 2>/dev/null || true)
   fi
   if [[ "$instances" == *"Process ID:"* ]]; then
+    stop_legacy_shells
     if [[ ! -e "$stock_hidden" ]]; then
       # Restore the bar on a theme change only if this hook hid it.
       touch "$hidden_by_theme"
@@ -48,4 +66,7 @@ fi
 if [[ "$theme" != carbon && "$theme" != linear-carbon && "$instances" == *"Process ID:"* ]]; then
   python3 "${config%/*}/notch-data.py" quake-color 9>&- || true
   qs kill -p "$config" 9>&-
+fi
+if [[ -n "$config" && "$theme" != carbon && "$theme" != linear-carbon ]]; then
+  stop_legacy_shells
 fi

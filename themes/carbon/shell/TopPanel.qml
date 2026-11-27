@@ -4,7 +4,8 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 
-PanelWindow {
+// Quickshell supplies the creatable PanelWindow backend at runtime.
+PanelWindow { // qmllint disable uncreatable-type
     id: panel
 
     required property ShellScreen targetScreen

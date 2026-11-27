@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls.Basic as Controls
 import QtQuick.Effects
@@ -9,7 +11,8 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import "/usr/share/omarchy/shell/plugins/notifications/Markup.js" as Markup
 
-PanelWindow {
+// Quickshell supplies the creatable PanelWindow backend at runtime.
+PanelWindow { // qmllint disable uncreatable-type
     id: corner
 
     required property ShellScreen targetScreen
@@ -521,20 +524,21 @@ PanelWindow {
                                     Repeater {
                                         model: parent.visible ? ["Open", ...notice.modelData.actions] : []
                                         delegate: Controls.Button {
+                                            id: noticeAction
                                             required property int index
                                             required property string modelData
                                             text: modelData
                                             leftPadding: 8
                                             rightPadding: 8
                                             contentItem: Text {
-                                                text: parent.text
+                                                text: noticeAction.text
                                                 textFormat: Text.PlainText
                                                 color: corner.themePalette.ink
                                                 font.pixelSize: 11
                                             }
                                             background: Rectangle {
                                                 radius: 5
-                                                color: parent.hovered ? corner.themePalette.hover : corner.themePalette.tile
+                                                color: noticeAction.hovered ? corner.themePalette.hover : corner.themePalette.tile
                                             }
                                             onClicked: corner.invokeNotice(notice.modelData.key, index - 1)
                                         }

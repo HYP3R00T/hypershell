@@ -1,9 +1,12 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 
-PanelWindow {
+// Quickshell supplies the creatable PanelWindow backend at runtime.
+PanelWindow { // qmllint disable uncreatable-type
     id: calendarOverlay
 
     required property ShellScreen targetScreen

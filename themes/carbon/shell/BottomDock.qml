@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls.Basic as Controls
 import QtQuick.Layouts
@@ -9,7 +11,8 @@ import Quickshell.Services.SystemTray
 import Quickshell.Wayland
 import "/usr/share/omarchy/shell/plugins/dock/DockModel.js" as DockModel
 
-PanelWindow {
+// Quickshell supplies the creatable PanelWindow backend at runtime.
+PanelWindow { // qmllint disable uncreatable-type
     id: bar
 
     required property bool themeActive
@@ -22,7 +25,7 @@ PanelWindow {
     required property date today
     property bool calendarOpen: false
     readonly property int overlayBottomInset: Math.max(0,
-        Number(monitor?.lastIpcObject?.reserved?.[3] ?? 0) - 1)
+        Number(monitor?.lastIpcObject.reserved?.[3] ?? 0) - 1)
     readonly property HyprlandMonitor monitor: targetScreen ? Hyprland.monitorFor(targetScreen) : null
     readonly property int workspaceId: monitor?.activeWorkspace?.id ?? -1
     readonly property bool underFullscreen: Hyprland.toplevels.values.some(window =>
@@ -155,7 +158,7 @@ PanelWindow {
         item: strip
     }
 
-    PanelWindow {
+    PanelWindow { // qmllint disable uncreatable-type
         id: pinDismiss
         screen: bar.targetScreen
         visible: bar.visible && pinOverlay.mode !== ""
@@ -172,7 +175,7 @@ PanelWindow {
         }
     }
 
-    PanelWindow {
+    PanelWindow { // qmllint disable uncreatable-type
         id: pinOverlay
         property string mode: ""
         property int clickX: 0
@@ -212,7 +215,8 @@ PanelWindow {
         anchors { left: true; right: true; bottom: true }
         // The compositor puts this non-reserving surface above the bar.
         // Leave a small overlap so the separately rendered surfaces meet cleanly.
-        margins.bottom: -1
+        // Quickshell's type metadata cannot resolve the margins value type.
+        margins.bottom: -1 // qmllint disable unqualified unresolved-type
         exclusiveZone: 0
         // Paint the reveal inside a stable layer surface. Its bottom edge is
         // fixed to the bar throughout the animation.

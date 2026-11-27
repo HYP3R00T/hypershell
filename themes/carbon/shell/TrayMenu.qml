@@ -6,7 +6,8 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 
-PanelWindow {
+// Quickshell supplies the creatable PanelWindow backend at runtime.
+PanelWindow { // qmllint disable uncreatable-type
     id: popup
 
     required property bool panelVisible

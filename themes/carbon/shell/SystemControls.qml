@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls.Basic as Controls
 import QtQuick.Effects
@@ -30,7 +32,7 @@ Item {
     property string notice: ""
     property var displayData: ({})
     property string displayName: ""
-    property string scale: ""
+    property string displayScale: ""
     property real brightness: -1
     property bool nightLight: false
     property var powerInfo: ({})
@@ -236,7 +238,7 @@ Item {
                 const focused = displays.find(monitor => monitor.focused && monitor.enabled)
                     || displays.find(monitor => monitor.enabled);
                 hub.displayData = {all: displays};
-                hub.scale = focused ? String(focused.scale) : "";
+                hub.displayScale = focused ? String(focused.scale) : "";
                 if (!displays.some(monitor => monitor.enabled && monitor.name === hub.displayName))
                     hub.displayName = focused?.name ?? "";
                 hub.readBrightness();
@@ -362,7 +364,7 @@ Item {
                     onClicked: hub.selectSection(modelData.key)
                     background: Rectangle {
                         radius: 6
-                        color: parent.chosen ? hub.selection : parent.visualFocus || parent.hovered ? hub.hoverFill : "transparent"
+                        color: tab.chosen ? hub.selection : tab.visualFocus || tab.hovered ? hub.hoverFill : "transparent"
                     }
                     contentItem: Item {
                         Image {
@@ -805,8 +807,8 @@ Item {
                         rightPadding: 3
                         text: modelData + "×"
                         Accessible.name: "Display scale " + text
-                        selected: Number(modelData) === Number(hub.scale)
-                        enabled: !!hub.scale && !actionProc.running
+                        selected: Number(modelData) === Number(hub.displayScale)
+                        enabled: !!hub.displayScale && !actionProc.running
                         onClicked: hub.run(["omarchy-hyprland-monitor-scaling", modelData])
                     }
                 }
@@ -832,16 +834,19 @@ Item {
             Repeater {
                 model: hub.displayData.all ?? []
                 delegate: RowLayout {
+                    id: displayRow
                     required property var modelData
                     Layout.fillWidth: true
-                    Copy { text: modelData.name; Layout.fillWidth: true; color: hub.muted }
+                    Copy { text: displayRow.modelData.name; Layout.fillWidth: true; color: hub.muted }
                     Action {
-                        text: modelData.enabled ? "Disable" : "Enable"
-                        Accessible.name: text + " " + modelData.name
-                        enabled: !actionProc.running && (!modelData.enabled || hub.displayData.all.filter(monitor => monitor.enabled).length > 1)
+                        text: displayRow.modelData.enabled ? "Disable" : "Enable"
+                        Accessible.name: text + " " + displayRow.modelData.name
+                        enabled: !actionProc.running && (!displayRow.modelData.enabled
+                            || hub.displayData.all.filter(monitor => monitor.enabled).length > 1)
                         onClicked: {
-                            if (/^[A-Za-z0-9_.-]+$/.test(modelData.name))
-                                hub.run(["hyprctl", "eval", "hl.monitor({ output = " + JSON.stringify(modelData.name) + ", disabled = " + modelData.enabled + " })"]);
+                            const display = displayRow.modelData;
+                            if (/^[A-Za-z0-9_.-]+$/.test(display.name))
+                                hub.run(["hyprctl", "eval", "hl.monitor({ output = " + JSON.stringify(display.name) + ", disabled = " + display.enabled + " })"]);
                         }
                     }
                 }
@@ -999,23 +1004,24 @@ Item {
                     Repeater {
                         model: provider.modelData.limits || []
                         delegate: RowLayout {
+                            id: limitRow
                             required property var modelData
                             Layout.fillWidth: true
                             Copy {
-                                text: modelData.title || modelData.label || ""
+                                text: limitRow.modelData.title || limitRow.modelData.label || ""
                                 Layout.preferredWidth: Math.max(48, implicitWidth)
                                 font.pixelSize: agentsPageView.detailSize
                                 color: hub.muted
                             }
                             Rectangle {
                                 Layout.fillWidth: true
-                                height: 4
+                                implicitHeight: 4
                                 radius: 2
                                 color: hub.themePalette.track
-                                Rectangle { width: parent.width * Math.min(1, Math.max(0, Number(modelData.percent) || 0)); height: 4; radius: 2; color: hub.muted }
+                                Rectangle { width: parent.width * Math.min(1, Math.max(0, Number(limitRow.modelData.percent) || 0)); height: 4; radius: 2; color: hub.muted }
                             }
                             Copy {
-                                text: agentsPageView.resetLabel(modelData.resetsAt)
+                                text: agentsPageView.resetLabel(limitRow.modelData.resetsAt)
                                 Layout.preferredWidth: 50
                                 horizontalAlignment: Text.AlignRight
                                 font.pixelSize: agentsPageView.detailSize

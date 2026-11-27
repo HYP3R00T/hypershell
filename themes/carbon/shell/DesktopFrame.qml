@@ -3,7 +3,8 @@ import Quickshell
 import Quickshell.Wayland
 
 // Draw the bezel with a transparent interior so Omarchy owns wallpaper selection.
-PanelWindow {
+// Quickshell supplies the creatable PanelWindow backend at runtime.
+PanelWindow { // qmllint disable uncreatable-type
     id: frame
 
     required property ShellScreen targetScreen

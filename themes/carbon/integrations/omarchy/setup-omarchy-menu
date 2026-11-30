@@ -17,6 +17,7 @@ fingerprint() (
 
 cp -aL "$source_dir" "$stage/menu"
 patch --batch --forward --fuzz=0 -d "$stage/menu" -p1 <"$integration_dir/omarchy-menu.patch"
+cp "$integration_dir/../../shell/PanelReveal.qml" "$stage/menu/"
 
 if [[ -e "$clone" || -L "$clone" ]]; then
   if [[ ! -f "$marker" ]] || ! fingerprint "$clone" | cmp -s - "$marker"; then

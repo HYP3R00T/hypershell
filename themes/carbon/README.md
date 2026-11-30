@@ -91,13 +91,13 @@ Remove the `hypershell-gecko.css` import from `chrome/userChrome.css` to opt out
 
 ## Use the bottom-attached app launcher
 
-Run `integrations/omarchy/setup-app-launcher` once to install the dock clone. It updates Omarchy's app grid to open as a compact search box on Carbon. Type to widen the launcher and show matches, or choose **All apps** to browse. The stock layout is used with other themes. The **Apps** entry points and existing Super keybindings continue to call Omarchy's launcher.
+Run `integrations/omarchy/setup-app-launcher` to install or update the dock clone. On Carbon, Omarchy's app grid grows up from the dock as a compact search box and retracts into the dock on dismissal. Type to widen it and show matches, or choose **All apps** to browse. The stock layout is used with other themes. The **Apps** entry points and existing Super keybindings continue to call Omarchy's launcher.
 
 Run the setup script again after an Omarchy update to refresh the clone.
 
 ## Use the bottom-attached Omarchy menu
 
-Run `integrations/omarchy/setup-omarchy-menu` once from this directory. The Carbon layout puts the stock menu sections beside their commands and keeps the native wallpaper selector. Other themes and script-driven selectors use Omarchy's default layout. Run the setup script again after an Omarchy update to refresh the clone.
+Run `integrations/omarchy/setup-omarchy-menu` from this directory to install or update the menu clone. Carbon's menu uses the same dock-edge reveal as the app search and puts the stock menu sections beside their commands. Other themes and script-driven selectors use Omarchy's default layout. Run the setup script again after an Omarchy update to refresh the clone.
 
 ## Use the notification corner for arrivals
 

@@ -167,8 +167,27 @@
      root.close()
      if (root.dock) root.dock.launchEntry(entry)
      else root.appLibrary.launch(entry.id, root.appLibrary.entryName(entry))
-@@ -173,7 +201,7 @@
-     Rectangle {
+@@ -168,12 +196,24 @@
+
+   OverlayWindow {
+     id: panel
+-    shown: root.opened
++    shown: (root.opened) || (root.bottomSearch && reveal.progress > 0)
++    shownKeyboardFocus: root.opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+     WlrLayershell.namespace: "omarchy-dock-apps"
+-    Rectangle {
++    mask: Region {
++      width: root.opened ? panel.width : 0
++      height: root.opened ? panel.height : 0
++    }
++
++    PanelReveal {
++      id: reveal
++      open: root.bottomSearch && root.opened && panel.contentRevealed
++      motionEnabled: Style.duration(1) > 0 && !root.dragging
++    }
++
++   Rectangle {
        anchors.fill: parent
        color: Commons.Color.menu.scrim
 -      opacity: root.dragging ? 0 : 1
@@ -176,13 +195,23 @@
 
        Behavior on opacity {
          id: scrimFade
-@@ -190,16 +218,60 @@
+@@ -190,16 +230,70 @@
        }
      }
 
++    Item {
++      id: revealViewport
++      anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
++      anchors.bottomMargin: root.bottomSearch ? root.bottomInset : 0
++      height: root.bottomSearch ? Math.round(card.height * reveal.progress) : panel.height
++      clip: root.bottomSearch
++      enabled: root.opened
++    }
++
 +    Canvas {
-+      anchors.horizontalCenter: card.horizontalCenter
-+      anchors.bottom: card.bottom
++      parent: revealViewport
++      anchors.horizontalCenter: parent.horizontalCenter
++      anchors.bottom: parent.bottom
 +      width: card.width + 2 * root.frameRadius
 +      height: root.frameRadius + root.frameOverlap
 +      visible: root.bottomSearch && !root.dragging && card.width > 0
@@ -209,6 +238,7 @@
 +
      BorderSurface {
        id: card
++      parent: revealViewport
        width: root.cardWidth
        height: root.cardHeight
 -      anchors.centerIn: parent
@@ -216,7 +246,6 @@
 +      anchors.horizontalCenter: parent.horizontalCenter
 +      anchors.verticalCenter: root.bottomSearch ? undefined : parent.verticalCenter
 +      anchors.bottom: root.bottomSearch ? parent.bottom : undefined
-+      anchors.bottomMargin: root.bottomInset
 +      radius: root.bottomSearch ? root.frameRadius : Style.cornerRadius
 +      bottomLeftRadius: root.bottomSearch ? 0 : radius
 +      bottomRightRadius: root.bottomSearch ? 0 : radius
@@ -240,7 +269,7 @@
 
        Behavior on opacity {
          id: cardFade
-@@ -237,16 +309,18 @@
+@@ -237,16 +331,18 @@
          focus: true
 
          Keys.priority: Keys.BeforeItem
@@ -261,7 +290,7 @@
              else root.close()
            } else if (Util.editsFilter(event, root.filterText)) {
              root.setFilter(Util.editedFilter(event, root.filterText))
-@@ -269,23 +343,25 @@
+@@ -269,23 +365,25 @@
          }
        }
 
@@ -294,7 +323,7 @@
              anchors.left: parent.left
              anchors.right: parent.right
              anchors.leftMargin: Style.spacing.controlPaddingX
-@@ -299,11 +375,110 @@
+@@ -299,11 +397,110 @@
              font.pixelSize: Style.font.heading
              elide: Text.ElideRight
            }
@@ -407,7 +436,7 @@
 
            GridView {
              id: grid
-@@ -333,7 +508,8 @@
+@@ -333,7 +530,8 @@
                  y: root.cellPadding
                  width: root.iconSize
                  height: root.iconSize
@@ -417,7 +446,7 @@
                  source: root.appLibrary ? root.appLibrary.iconSource(cell.modelData.icon) : ""
                  fillMode: Image.PreserveAspectFit
                  // Loaded with the cell, from Qt's image cache after the first
-@@ -343,25 +519,29 @@
+@@ -343,25 +541,29 @@
                  mipmap: true
                }
 
@@ -455,7 +484,7 @@
                  font.pixelSize: Style.font.body
                  horizontalAlignment: Text.AlignHCenter
                  verticalAlignment: Text.AlignTop
-@@ -377,12 +557,13 @@
+@@ -377,12 +579,13 @@
                  acceptedButtons: Qt.LeftButton | Qt.RightButton
                  // The grid would otherwise take a dragging press for a scroll.
                  preventStealing: true
@@ -470,7 +499,7 @@
                    if (!(pressedButtons & Qt.LeftButton)) return
                    if (!cell.moved && Math.hypot(event.x - cell.pressPoint.x, event.y - cell.pressPoint.y) > Style.space(4)) cell.moved = true
                    if (cell.moved) root.dragTo(cell.modelData, cell.mapToItem(panel.contentItem, event.x, event.y))
-@@ -407,6 +588,7 @@
+@@ -407,6 +610,7 @@
            Text {
              anchors.centerIn: parent
              visible: root.apps.length === 0
@@ -478,7 +507,7 @@
              textFormat: Text.PlainText
              text: Commons.I18n.t("dock.noAppsMatch").arg(root.filterText)
              color: Commons.Color.menu.text
-@@ -424,7 +606,8 @@
+@@ -424,7 +628,8 @@
        y: root.dragPoint.y - height / 2
        width: root.iconSize
        height: root.iconSize
@@ -488,7 +517,7 @@
        source: root.dragEntry && root.appLibrary ? root.appLibrary.iconSource(root.dragEntry.icon) : ""
        fillMode: Image.PreserveAspectFit
        smooth: true
-@@ -446,7 +629,7 @@
+@@ -446,7 +651,7 @@
          ? Math.max(Style.gapsOut, root.menuPoint.x - width)
          : Math.min(root.menuPoint.x, panel.width - width - Style.gapsOut)
        y: Math.min(root.menuPoint.y, panel.height - height - Style.gapsOut)

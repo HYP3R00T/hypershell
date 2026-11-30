@@ -1,0 +1,46 @@
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+    :root {
+        --carbon-frame: #101010;
+        --carbon-surface: #191919;
+        --carbon-raised: #262626;
+        --carbon-border: #393939;
+        --carbon-text: #ececec;
+        --carbon-muted: #adadad;
+        --carbon-accent: #98b5d3;
+
+        color-scheme: dark !important;
+        --toolbar-color-scheme: dark !important;
+        --toolbox-background-color: var(--carbon-frame) !important;
+        --toolbox-background-color-inactive: var(--carbon-frame) !important;
+        --toolbox-background-image: none !important;
+        --toolbox-text-color: var(--carbon-text) !important;
+        --toolbox-text-color-inactive: var(--carbon-muted) !important;
+        --toolbox-textcolor: var(--carbon-text) !important;
+        --toolbar-background-color: var(--carbon-surface) !important;
+        --toolbar-text-color: var(--carbon-text) !important;
+        --toolbar-field-background-color: var(--carbon-raised) !important;
+        --toolbar-field-focus-background-color: var(--carbon-raised) !important;
+        --toolbar-field-color: var(--carbon-text) !important;
+        --toolbar-field-focus-color: var(--carbon-text) !important;
+        --tab-background-color-selected: var(--carbon-raised) !important;
+        --tab-selected-textcolor: var(--carbon-text) !important;
+        --sidebar-background-color: var(--carbon-surface) !important;
+        --sidebar-text-color: var(--carbon-text) !important;
+        --arrowpanel-background: var(--carbon-raised) !important;
+        --arrowpanel-color: var(--carbon-text) !important;
+        --arrowpanel-border-color: var(--carbon-border) !important;
+        --focus-outline-color: var(--carbon-accent) !important;
+
+        --zen-primary-color: var(--carbon-accent) !important;
+        --zen-main-browser-background: var(--carbon-frame) !important;
+        --zen-main-browser-background-toolbar: var(--carbon-frame) !important;
+        --zen-themed-toolbar-bg-transparent: var(--carbon-frame) !important;
+        --zen-urlbar-background: var(--carbon-raised) !important;
+        --zen-colors-border: var(--carbon-border) !important;
+    }
+
+    /* Zen paints a workspace gradient on a separate layer under its chrome. */
+    #zen-browser-background {
+        background: var(--carbon-frame) !important;
+    }
+}

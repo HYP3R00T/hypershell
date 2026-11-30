@@ -54,5 +54,4 @@ other wallpapers in that folder. Press **Super + Ctrl + W** to choose one.
 | `plugins/` | One folder per Omarchy shell plugin |
 | `wallpapers/` | Standalone wallpapers and [artist credits](wallpapers/CREDITS.md) |
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidance and
-[LICENSE](LICENSE) for licensing.
+See the [development guide](docs/development.md) for setup and verification, the [design index](docs/designs/SITEMAP.md) for feature designs, and [Contributing](CONTRIBUTING.md) for submitting changes. See [LICENSE](LICENSE) for licensing.

@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch Omarchy theme selection for HyperShell
+PartOf=graphical-session.target
+
+[Path]
+PathChanged=%h/.local/state/omarchy/current/theme.name
+
+[Install]
+WantedBy=graphical-session.target

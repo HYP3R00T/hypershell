@@ -1,72 +1,108 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# This hook runs on theme changes and after a Wayland desktop starts.
 [[ -n ${WAYLAND_DISPLAY:-} && -n ${XDG_RUNTIME_DIR:-} ]] || exit 0
 
-# Theme hooks can overlap. Read the committed theme once this hook has the lock.
+# Theme-set and post-boot hooks can overlap. Read the committed theme under the lock.
 exec 9>"$XDG_RUNTIME_DIR/linear-carbon-notch.lock"
 flock 9
+
 state="$HOME/.local/state/omarchy"
-stock_hidden="$state/toggles/bar-off"
-hidden_by_theme="$state/linear-carbon-bar-hidden"
-theme=""
-if [[ -r "$state/current/theme.name" ]]; then
-  read -r theme <"$state/current/theme.name" || true
+config="$HOME/.config/omarchy/shell.json"
+plugin=hypershell.bar
+stock=omarchy.bar
+previous_bar="$state/linear-carbon-previous-bar"
+legacy_hidden="$state/linear-carbon-bar-hidden"
+theme=$(cat "$state/current/theme.name")
+[[ -n "$theme" ]] || exit 0
+
+selected=$stock
+if [[ -e "$config" ]]; then
+  selected=$(jq -er '.bar.id // "omarchy.bar" | strings | if length > 0 then . else "omarchy.bar" end' "$config")
 fi
 
-config=""
-for theme_dir in "$HOME/.config/omarchy/themes/"{carbon,linear-carbon}; do
-  if [[ -f "$theme_dir/shell/shell.qml" ]]; then
-    config=$(realpath -e -- "$theme_dir/shell/shell.qml")
-    break
-  fi
-done
-
-stop_legacy_shells() {
-  local theme_dir="${config%/shell/shell.qml}" ids id
-  # Identify running instances from before the directory move by their old config paths.
-  ids=$(qs list --all --json 9>&- 2>/dev/null |
-    jq -r --arg old "$theme_dir/notch/shell.qml" \
-      --arg alias "${theme_dir%/*}/linear-carbon/notch/shell.qml" \
-      '.[] | select(.config_path == $old or .config_path == $alias) | .id') || return 0
-  while IFS= read -r id; do
-    if [[ -n "$id" ]]; then
-      qs kill --id "$id" 9>&- || true
+wait_for_shell() {
+  local _
+  for _ in {1..24}; do
+    if OMARCHY_SHELL_IPC_TIMEOUT=1 omarchy-shell shell ping 9>&- >/dev/null 2>&1; then
+      return
     fi
+    sleep 0.25
+  done
+  echo "Carbon could not reach the Omarchy shell" >&2
+  return 1
+}
+
+stop_standalone_shells() {
+  local ids id
+  ids=$(qs list --all --json 9>&- |
+    jq -r --arg themes "$HOME/.config/omarchy/themes" '
+      .[] | select(
+        .config_path == ($themes + "/carbon/shell/shell.qml") or
+        .config_path == ($themes + "/linear-carbon/shell/shell.qml") or
+        .config_path == ($themes + "/carbon/notch/shell.qml") or
+        .config_path == ($themes + "/linear-carbon/notch/shell.qml")
+      ) | .id') || return 0
+  while IFS= read -r id; do
+    [[ -z "$id" ]] || qs kill --id "$id" 9>&- || true
   done <<<"$ids"
 }
 
-instances=""
-if [[ -n "$config" ]]; then
-  instances=$(LC_ALL=C qs list -p "$config" 9>&- 2>/dev/null || true)
-fi
+save_previous_bar() {
+  local pending
+  pending=$(mktemp "$previous_bar.XXXXXX")
+  printf '%s\n' "$1" >"$pending"
+  mv -f -- "$pending" "$previous_bar"
+}
 
-if [[ ( "$theme" == carbon || "$theme" == linear-carbon ) && -n "$config" ]]; then
-  if [[ "$instances" != *"Process ID:"* ]]; then
-    qs -n -d -p "$config" 9>&- || true
-    # Keep the stock bar available if the replacement QML could not load.
-    instances=$(LC_ALL=C qs list -p "$config" 9>&- 2>/dev/null || true)
-  fi
-  if [[ "$instances" == *"Process ID:"* ]]; then
-    stop_legacy_shells
-    if [[ ! -e "$stock_hidden" ]]; then
-      # Restore the bar on a theme change only if this hook hid it.
-      touch "$hidden_by_theme"
-      omarchy toggle bar on 9>&-
+if [[ "$theme" == carbon || "$theme" == linear-carbon ]]; then
+  if [[ "$selected" != "$plugin" ]]; then
+    wait_for_shell
+    save_previous_bar "$selected"
+    if ! omarchy plugin enable "$plugin" 9>&-; then
+      omarchy-shell shell rescanPlugins 9>&-
+      for _ in {1..12}; do
+        sleep 0.25
+        if omarchy plugin enable "$plugin" 9>&- 2>/dev/null; then
+          break
+        fi
+      done
+      if [[ $(jq -r '.bar.id // ""' "$config") != "$plugin" ]]; then
+        echo "Carbon could not select the HyperShell bar plugin" >&2
+        exit 1
+      fi
     fi
-    exit 0
+  elif [[ ! -e "$previous_bar" ]]; then
+    # An existing manual preview has no saved selection.
+    save_previous_bar "$stock"
   fi
+else
+  if [[ "$selected" == "$plugin" ]]; then
+    wait_for_shell
+    previous=$stock
+    if [[ -s "$previous_bar" ]]; then
+      read -r previous <"$previous_bar"
+    fi
+    if [[ "$previous" == "$stock" ]]; then
+      omarchy plugin disable "$plugin" 9>&-
+    else
+      # A removed plugin cannot be restored. Use the stock bar in that case.
+      catalog=$(omarchy plugin list --json 9>&-)
+      if jq -e --arg id "$previous" 'any(.[]; .id == $id and (.kinds | index("bar")))' <<<"$catalog" >/dev/null; then
+        omarchy plugin enable "$previous" 9>&-
+      else
+        echo "Carbon could not find the previous bar '$previous'; restoring the Omarchy bar" >&2
+        omarchy plugin disable "$plugin" 9>&-
+      fi
+    fi
+    python3 "$HOME/.config/omarchy/plugins/$plugin/notch-data.py" quake-color 9>&- || true
+  fi
+  rm -f -- "$previous_bar"
 fi
 
-if [[ -e "$hidden_by_theme" ]]; then
+stop_standalone_shells
+if [[ -e "$legacy_hidden" ]]; then
+  # Older Carbon hooks parked the stock bar. Clear only their own toggle.
   omarchy toggle bar off 9>&-
-  rm -f -- "$hidden_by_theme"
-fi
-if [[ "$theme" != carbon && "$theme" != linear-carbon && "$instances" == *"Process ID:"* ]]; then
-  python3 "${config%/*}/notch-data.py" quake-color 9>&- || true
-  qs kill -p "$config" 9>&-
-fi
-if [[ -n "$config" && "$theme" != carbon && "$theme" != linear-carbon ]]; then
-  stop_legacy_shells
+  rm -f -- "$legacy_hidden"
 fi

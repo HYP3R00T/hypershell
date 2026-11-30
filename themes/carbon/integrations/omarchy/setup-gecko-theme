@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Add the active Omarchy theme stylesheet to one Gecko profile."""
+
+import argparse
+import codecs
+import re
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("profile", type=Path, help="profile root from about:profiles")
+    profile = parser.parse_args().profile.expanduser().resolve()
+    if not (profile / "prefs.js").is_file():
+        parser.error("choose an existing Firefox or Zen profile root")
+
+    theme_file = Path.home() / ".local/state/omarchy/current/theme/hypershell-gecko.css"
+    import_rule = f'@import url("{theme_file.as_uri()}");'.encode()
+    user_chrome = profile / "chrome/userChrome.css"
+    if user_chrome.is_symlink():
+        parser.error(f"add this import to the shared stylesheet manually: {import_rule.decode()}")
+
+    if user_chrome.exists():
+        current = user_chrome.read_bytes()
+        mode = user_chrome.stat().st_mode & 0o777
+    else:
+        current = b""
+        mode = 0o600
+
+    stylesheet = current.removeprefix(codecs.BOM_UTF8)
+    if import_rule in stylesheet.splitlines():
+        print(f"Carbon import already present in {user_chrome}")
+        return
+
+    # CSS imports must come before other rules and after any encoding declaration.
+    start = len(current) - len(stylesheet)
+    charset = re.match(rb'@charset "[^"]+";\r?\n?', stylesheet)
+    if charset:
+        start += charset.end()
+    newline = b"\r\n" if b"\r\n" in current else b"\n"
+    separator = newline if charset and not current[:start].endswith(b"\n") else b""
+    updated = current[:start] + separator + import_rule + newline + current[start:]
+
+    user_chrome.parent.mkdir(exist_ok=True)
+    with NamedTemporaryFile(dir=user_chrome.parent, delete=False) as staged:
+        pending = Path(staged.name)
+        try:
+            staged.write(updated)
+            staged.flush()
+            pending.chmod(mode)
+            pending.replace(user_chrome)
+        finally:
+            pending.unlink(missing_ok=True)
+
+    print(f"Added Carbon import to {user_chrome}")
+
+
+if __name__ == "__main__":
+    main()

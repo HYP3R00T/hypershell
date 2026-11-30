@@ -1,0 +1,7 @@
+[Unit]
+Description=Select the Omarchy bar for the active theme
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash %h/.config/omarchy/hooks/theme-set.d/linear-carbon-notch
+ExecStartPost=/usr/bin/bash %h/.config/omarchy/hooks/post-boot.d/hypershell-browser-theme

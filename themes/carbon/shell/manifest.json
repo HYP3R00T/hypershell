@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "hypershell.bar",
+  "name": "HyperShell",
+  "version": "0.1.0",
+  "description": "Carbon desktop frame, notch, dock, and notification corner",
+  "kinds": ["bar"],
+  "entryPoints": {
+    "bar": "HyperShellBar.qml"
+  }
+}

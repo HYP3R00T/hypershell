@@ -4,7 +4,7 @@ import Quickshell.Io
 
 Scope {
     id: palette
-    readonly property string path: Quickshell.shellDir + "/../colors.toml"
+    required property string path
     property var colors: ({})
     property bool refreshPending: false
 
@@ -37,7 +37,7 @@ Scope {
 
     Process {
         id: reader
-        command: ["python3", Quickshell.shellDir + "/notch-data.py", "palette", palette.path]
+        command: ["python3", decodeURIComponent(Qt.resolvedUrl("notch-data.py").toString().replace(/^file:\/\//, "")), "palette", palette.path]
         stdout: StdioCollector { id: result }
         onExited: function(exitCode) {
             if (exitCode === 0) {

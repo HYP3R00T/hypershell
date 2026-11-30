@@ -67,51 +67,26 @@ setup requirements.
 
 ## Set up the project
 
-Install [Git](https://git-scm.com/downloads), [Docker Desktop](https://docs.docker.com/desktop/), [Visual Studio Code](https://code.visualstudio.com/download), and the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers). Start Docker Desktop before opening the project. Windows users should use Docker Desktop with its WSL 2 backend.
+Fork the repository or clone it directly if you have write access. Follow the [development guide](docs/development.md#set-up-the-tools) to set up the tools.
 
-1. Fork the repository, or clone it directly if you have write access.
-2. Clone the repository and open it in Visual Studio Code.
-3. Run **Dev Containers: Reopen in Container** from the Command Palette.
-4. Wait for the container setup to install the tools and configure the Git hooks.
-5. Verify the development environment:
+Create a branch from the latest remote default branch. For an accepted issue, use the traceable `issue-<number>-<short-description>` convention.
 
-   ```bash
-   mise doctor
-   mise ls --current
-   prek run --all-files
-   ```
+```bash
+git fetch origin
+git switch -c issue-<number>-<short-description> origin/main
+```
 
-6. Create a branch from the latest remote default branch. For an accepted issue, use the traceable
-   `issue-<number>-<short-description>` convention:
-
-   ```bash
-   git fetch origin
-   git switch -c issue-<number>-<short-description> origin/main
-   ```
-
-   For a permitted small correction without an issue, use a concise conventional prefix such as `docs/` or `fix/`.
+For a permitted small correction without an issue, use a concise conventional prefix such as `docs/` or `fix/`.
 
 ## Make a focused change
 
-- Address one problem per pull request.
-- Prefer the smallest complete solution that satisfies the agreed requirement.
-- Follow the existing structure, naming, and style.
-- Avoid unrelated formatting, refactoring, dependency, or generated-file changes.
-- Add or update tests when behavior changes and the project provides a test suite.
-- Update documentation when setup, behavior, interfaces, or contributor workflows change.
-- Never include credentials, tokens, private data, or unrelated machine-generated files.
+Address one problem per pull request. Follow the [shared development practices](docs/development.md#work-on-a-change) and update affected documentation when behavior, interfaces, or contributor workflows change. Keep credentials, tokens, private data, and unrelated machine-generated files out of contributions.
 
-Comments and documentation should explain intent, constraints, or non-obvious decisions. Do not restate code that is already clear.
+Comments and documentation should explain intent, constraints, or non-obvious decisions.
 
 ## Verify the change
 
-Run the repository checks before pushing:
-
-```bash
-prek run --all-files
-```
-
-Also run any language-specific tests, builds, or checks documented by the project. Do not bypass failing hooks or disable checks to make a contribution pass.
+Follow the [repository checks](docs/development.md#repository-checks) and run any additional checks for the affected components before pushing.
 
 ## Write clear commits
 

@@ -47,7 +47,7 @@ Item {
     property var weather: ({})
     property bool weatherFailed: false
     property double weatherTime: 0
-    readonly property string helper: Quickshell.shellDir + "/notch-data.py"
+    readonly property string helper: decodeURIComponent(Qt.resolvedUrl("notch-data.py").toString().replace(/^file:\/\//, ""))
     readonly property string configPath: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/omarchy/shell.json"
 
     readonly property var sections: [

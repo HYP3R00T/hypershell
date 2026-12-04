@@ -372,15 +372,24 @@ FocusScope {
                 boundsBehavior: Flickable.StopAtBounds
                 clip: true
                 Controls.ScrollBar.vertical: Controls.ScrollBar {
+                    id: panelScrollBar
                     policy: !center.hasInnerFlickable && panelFlick.contentHeight > panelFlick.height
                         ? Controls.ScrollBar.AsNeeded
                         : Controls.ScrollBar.AlwaysOff
+                    padding: 0
+                    contentItem: Rectangle {
+                        implicitWidth: 4
+                        radius: 2
+                        color: center.themePalette.muted
+                        opacity: panelScrollBar.pressed ? 0.9 : 0.55
+                    }
+                    background: null
                 }
 
                 Item {
                     id: panelHost
                     focus: true
-                    width: panelFlick.width
+                    width: panelFlick.width - (!center.hasInnerFlickable && panelFlick.contentHeight > panelFlick.height ? 10 : 0)
                     height: center.hasInnerFlickable
                         ? panelFlick.height
                         : Math.max(panelFlick.height, center.loadedPanelItem ? center.loadedPanelItem.implicitHeight : 0)

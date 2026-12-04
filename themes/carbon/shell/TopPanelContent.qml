@@ -28,6 +28,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Shapes
 import Quickshell.Io
+import Quickshell.Services.Mpris
 import Quickshell.Services.UPower
 
 FocusScope {
@@ -38,9 +39,51 @@ FocusScope {
     required property CarbonPalette themePalette
     required property var workspaceEntries
     required property string timeLabel
+    property OmarchyBarAdapter barAdapter: null
+    property string triggerMode: "both"
+    property var configuredWidgetIds: []
     property real availableHeight: 450
 
-    property bool pinned: false
+    readonly property bool useOmarchyWidgets: !!(barAdapter && barAdapter.barWidgetRegistry
+        && Object.keys(barAdapter.barWidgetRegistry.widgets || {}).length > 0)
+    readonly property var notchWidgetEntries: {
+        const layout = barAdapter?.layoutConfig;
+        if (!layout) return [];
+        const out = [];
+        const seen = {};
+        const append = (regionName, list) => {
+            if (!Array.isArray(list)) return;
+            for (let i = 0; i < list.length; i++) {
+                const entry = list[i];
+                if (!entry || !entry.id) continue;
+                if (entry.id === "omarchy.workspaces" || entry.id === "omarchy.tray" || entry.id === "omarchy.menu") continue;
+                if (configuredWidgetIds && configuredWidgetIds.length > 0 && configuredWidgetIds.indexOf(entry.id) === -1) continue;
+                seen[entry.id] = true;
+                out.push({ region: regionName, orderIndex: i, entry: entry });
+            }
+        };
+        append("centerBegin", layout.centerBegin);
+        append("centerEnd", layout.centerEnd);
+        append("right", layout.right);
+        append("center", layout.center);
+        if (configuredWidgetIds && configuredWidgetIds.length > 0) {
+            for (let i = 0; i < configuredWidgetIds.length; i++) {
+                const id = String(configuredWidgetIds[i] || "");
+                if (!id || seen[id]) continue;
+                out.push({ region: "right", orderIndex: 100 + i, entry: { id: id } });
+            }
+        }
+        return out;
+    }
+
+    ZoneState {
+        id: zoneState
+        zoneId: "topCenter"
+        triggerMode: island.triggerMode
+        motionEnabled: island.motionEnabled
+    }
+
+    readonly property bool pinned: zoneState.expandActive
     readonly property color frameColor: themePalette.frame
     readonly property color ink: themePalette.ink
     readonly property color muted: themePalette.muted
@@ -56,18 +99,47 @@ FocusScope {
     readonly property int headerInset: 18
     readonly property int clockClearance: 10
     property real workspaceExtraWidth: Math.max(0, workspaceEntries.length - reservedWorkspaceMarks) * 2 * workspaceMarkPitch
-    readonly property real controlsProgress: controlsReveal.progress
-    readonly property int controlsTopInset: 7
+    readonly property real hoverProgress: zoneState.hoverProgress
+    readonly property real controlsProgress: zoneState.expandProgress
+    readonly property int hoverStripHeight: 28
+    readonly property int controlsTopInset: 8
     readonly property int controlsBottomInset: 12
     readonly property real maxControlHeight: Math.max(0, availableHeight - header.height - controlsTopInset - controlsBottomInset)
-    implicitWidth: 210 + workspaceExtraWidth + 266 * controlsProgress
+    readonly property real collapsedWidth: 210 + workspaceExtraWidth
+    readonly property real hoverWidth: Math.max(collapsedWidth + 90, hoverStripRow.implicitWidth + 44)
+    readonly property real expandedWidth: Math.max(hoverWidth, 576)
+    implicitWidth: collapsedWidth
+        + hoverProgress * (hoverWidth - collapsedWidth)
+        + controlsProgress * (expandedWidth - hoverWidth)
     readonly property int collapsedHeight: header.height
-    implicitHeight: collapsedHeight + controlsProgress * (Math.min(maxControlHeight, controls.implicitHeight) + controlsTopInset + controlsBottomInset)
+    readonly property real activeControlsHeight: notchControlCenter.implicitHeight
+    implicitHeight: collapsedHeight
+        + (1 - controlsProgress) * hoverProgress * hoverStripHeight
+        + controlsProgress * (Math.min(maxControlHeight, activeControlsHeight) + controlsTopInset + controlsBottomInset)
+    readonly property var activePlayer: {
+        const list = Mpris.players.values;
+        return list.find(p => p.isPlaying) || (list.length > 0 ? list[0] : null);
+    }
 
-    PanelReveal {
-        id: controlsReveal
-        open: island.pinned
-        motionEnabled: island.motionEnabled
+    Timer {
+        id: hoverLeaveDelay
+        interval: 140
+        onTriggered: {
+            if (!notchHover.hovered)
+                zoneState.setHovered(false);
+        }
+    }
+
+    HoverHandler {
+        id: notchHover
+        onHoveredChanged: {
+            if (hovered) {
+                hoverLeaveDelay.stop();
+                zoneState.setHovered(true);
+            } else {
+                hoverLeaveDelay.restart();
+            }
+        }
     }
 
     Behavior on workspaceExtraWidth {
@@ -76,7 +148,7 @@ FocusScope {
     }
 
     function dismiss() {
-        pinned = false;
+        zoneState.dismiss();
     }
 
     Keys.onEscapePressed: dismiss()
@@ -158,7 +230,7 @@ FocusScope {
             if (island.pinned) {
                 island.dismiss();
             } else {
-                island.pinned = true;
+                zoneState.openExpanded();
                 island.forceActiveFocus();
             }
         }
@@ -259,7 +331,83 @@ FocusScope {
     }
 
     Item {
+        id: hoverStrip
         anchors.top: header.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: (1 - island.controlsProgress) * island.hoverProgress * island.hoverStripHeight
+        clip: true
+        opacity: (1 - island.controlsProgress) * Math.max(0, Math.min(1, (island.hoverProgress - 0.15) / 0.65))
+        visible: opacity > 0
+
+        Row {
+            id: hoverStripRow
+            anchors.centerIn: parent
+            spacing: 8
+
+            Label {
+                readonly property var player: island.activePlayer
+                readonly property string trackTitle: player && player.trackTitle ? String(player.trackTitle) : ""
+                readonly property string trackArtist: player && player.trackArtist ? String(player.trackArtist) : ""
+                text: trackTitle
+                    ? ((player.isPlaying ? "▶ " : "⏸ ") + trackTitle + (trackArtist ? (" — " + trackArtist) : ""))
+                    : "Click for Quick Settings"
+                textFormat: Text.PlainText
+                color: trackTitle ? island.ink : island.muted
+                font.family: island.iconFont
+                font.pixelSize: 11
+                elide: Text.ElideRight
+                width: Math.min(implicitWidth, 320)
+
+                TapHandler {
+                    enabled: !!island.activePlayer
+                    onTapped: {
+                        if (island.activePlayer)
+                            island.activePlayer.togglePlaying();
+                    }
+                }
+            }
+        }
+    }
+
+    Connections {
+        target: island.barAdapter
+        function onNotchSummonRequested(pluginId) {
+            notchControlCenter.selectModule(pluginId);
+            zoneState.openExpanded();
+            island.forceActiveFocus();
+        }
+        function onNotchHideRequested(pluginId) {
+            if (island.pinned && notchControlCenter.selectedModule === pluginId)
+                island.dismiss();
+        }
+    }
+
+    // Non-visual host for Omarchy bar-widgets so Super+Ctrl+* and Super+Ctrl+1..9
+    // hotkeys continue to work without cluttering Carbon's expanded notch UI.
+    Item {
+        id: hotkeyHost
+        width: 0
+        height: 0
+        opacity: 0
+        clip: true
+        enabled: false
+
+        Repeater {
+            model: island.useOmarchyWidgets ? island.notchWidgetEntries : []
+            delegate: OmarchyWidgetHost {
+                required property var modelData
+                adapter: island.barAdapter
+                entry: modelData.entry
+                region: modelData.region
+                orderIndex: modelData.orderIndex
+                fixedEdge: "start"
+            }
+        }
+    }
+
+    Item {
+        anchors.top: hoverStrip.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
@@ -267,13 +415,18 @@ FocusScope {
         opacity: Math.max(0, Math.min(1, (island.controlsProgress - 0.22) / 0.62))
         visible: opacity > 0
 
-        SystemControls {
-            id: controls
+        NotchControlCenter {
+            id: notchControlCenter
+            focus: true
             themePalette: island.themePalette
-            anchors.fill: parent
+            barAdapter: island.barAdapter
+            anchors.top: parent.top
+            anchors.topMargin: island.controlsTopInset
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
             anchors.leftMargin: 15
             anchors.rightMargin: 15
-            anchors.topMargin: island.controlsTopInset
             anchors.bottomMargin: island.controlsBottomInset
             active: island.pinned
             onDismissRequested: island.dismiss()

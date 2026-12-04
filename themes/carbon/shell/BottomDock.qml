@@ -16,6 +16,7 @@ PanelWindow { // qmllint disable uncreatable-type
     id: bar
 
     required property bool themeActive
+    property bool barHiddenByToggle: false
     required property bool motionEnabled
     required property CarbonPalette themePalette
     required property ShellScreen targetScreen
@@ -23,6 +24,12 @@ PanelWindow { // qmllint disable uncreatable-type
     required property int curveRadius
     required property real frameCornerRadius
     required property date today
+    property OmarchyBarAdapter barAdapter: null
+    property var leftWidgetIds: []
+    property var bottomLeftZone: null
+    readonly property bool useOmarchyLeftWidgets: !!(barAdapter && barAdapter.barWidgetRegistry
+        && Object.keys(barAdapter.barWidgetRegistry.widgets || {}).length > 0
+        && Array.isArray(leftWidgetIds) && leftWidgetIds.length > 0)
     property bool calendarOpen: false
     readonly property int overlayBottomInset: Math.max(0,
         Number(monitor?.lastIpcObject.reserved?.[3] ?? 0) - 1)
@@ -138,7 +145,7 @@ PanelWindow { // qmllint disable uncreatable-type
     }
 
     screen: targetScreen
-    visible: themeActive && !!targetScreen && !underFullscreen
+    visible: themeActive && !barHiddenByToggle && !!targetScreen && !underFullscreen
     anchors { left: true; bottom: true; right: true }
     implicitHeight: rowHeight + curveRadius
     // Only the painted strip reserves space. The bezel curves extend above it.
@@ -569,6 +576,7 @@ PanelWindow { // qmllint disable uncreatable-type
                 if (!trayDrawer.containsX(eventPoint.position.x))
                     trayDrawer.expanded = false;
                 if (bar.pendingPins) return;
+                if (bar.useOmarchyLeftWidgets && eventPoint.position.x <= leftWidgets.x + leftWidgets.width) return;
                 if (eventPoint.position.x >= trayDrawer.x && eventPoint.position.x < dateButton.x + dateButton.width) return;
                 pinOverlay.clickX = Math.round(strip.x + eventPoint.position.x);
                 pinOverlay.mode = "context";
@@ -586,8 +594,62 @@ PanelWindow { // qmllint disable uncreatable-type
         }
 
         Item {
+            id: bottomLeftTrigger
+            visible: !!bar.bottomLeftZone
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: Math.max(52, bar.useOmarchyLeftWidgets ? leftWidgets.width + bar.bezel + 12 : 52)
+
+            HoverHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onHoveredChanged: {
+                    if (bar.bottomLeftZone) {
+                        bar.bottomLeftZone.externalHovered = hovered;
+                        bar.bottomLeftZone.setExternalHover(hovered);
+                    }
+                }
+            }
+
+            TapHandler {
+                acceptedButtons: Qt.LeftButton
+                onTapped: {
+                    if (bar.bottomLeftZone)
+                        bar.bottomLeftZone.toggleExternalExpanded();
+                }
+            }
+        }
+
+        Row {
+            id: leftWidgets
+            visible: bar.useOmarchyLeftWidgets && leftRepeater.count > 0
+            anchors.left: parent.left
+            anchors.leftMargin: bar.bezel + 6
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 4
+
+            Repeater {
+                id: leftRepeater
+                model: bar.useOmarchyLeftWidgets ? bar.leftWidgetIds : []
+                delegate: OmarchyWidgetHost {
+                    required property var modelData
+                    required property int index
+                    adapter: bar.barAdapter
+                    entry: ({ id: String(modelData || "") })
+                    region: "left"
+                    orderIndex: index
+                    fixedEdge: "start"
+                    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                }
+            }
+        }
+
+        Item {
+            readonly property real rightBound: trayDrawer.visible ? trayDrawer.x : dateButton.x
+            readonly property real leftBound: leftWidgets.visible ? (leftWidgets.x + leftWidgets.width) : bar.bezel
+            readonly property real maxCenterHalf: Math.max(0, Math.min(rightBound - parent.width / 2, parent.width / 2 - leftBound) - 6)
             anchors.centerIn: parent
-            width: Math.min(Math.max(0, 2 * trayDrawer.x - parent.width - 12),
+            width: Math.min(2 * maxCenterHalf,
                 appPicker.width + 12 + (running.count ? 8 + running.naturalWidth : 0))
             height: parent.height
 

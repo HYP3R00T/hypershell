@@ -22,6 +22,12 @@ PanelWindow { // qmllint disable uncreatable-type
     required property bool motionEnabled
     required property int bezel
     required property int curveRadius
+    property string zoneId: "topRight"
+    property string triggerMode: "hover"
+    readonly property bool isTop: zoneId.startsWith("top")
+    readonly property bool isRight: zoneId.endsWith("Right")
+    readonly property bool allowsHover: triggerMode === "hover" || triggerMode === "both"
+    readonly property bool allowsClick: triggerMode === "click" || triggerMode === "both"
     property bool peek: false
     property bool pinned: false
     property bool waitForExit: false
@@ -52,7 +58,7 @@ PanelWindow { // qmllint disable uncreatable-type
     screen: targetScreen
     visible: enabledForTheme && !!targetScreen && !blockedByFullscreen
     onVisibleChanged: if (!visible) dismiss()
-    anchors { top: true; right: true }
+    anchors { top: corner.isTop; bottom: !corner.isTop; left: !corner.isRight; right: corner.isRight }
     implicitWidth: Math.min(365 + bezel + curveRadius, targetScreen?.width ?? 365)
     implicitHeight: maxListHeight + heading.height + bezel + 24
     color: "transparent"
@@ -268,6 +274,7 @@ PanelWindow { // qmllint disable uncreatable-type
         Keys.onEscapePressed: corner.dismiss()
 
         TapHandler {
+            enabled: corner.allowsClick
             onTapped: eventPoint => {
                 const triggerPoint = hotCorner.mapFromItem(pane, eventPoint.position);
                 if (corner.pinned && hotCorner.contains(triggerPoint))
@@ -279,6 +286,7 @@ PanelWindow { // qmllint disable uncreatable-type
 
         HoverHandler {
             id: pointer
+            enabled: corner.allowsHover
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onHoveredChanged: {
                 if (hovered) {
@@ -299,11 +307,17 @@ PanelWindow { // qmllint disable uncreatable-type
             anchors.fill: parent
             visible: drawer.visible
             preferredRendererType: Shape.CurveRenderer
+            transform: Scale {
+                origin.x: silhouette.width / 2
+                origin.y: silhouette.height / 2
+                xScale: corner.isRight ? 1 : -1
+                yScale: corner.isTop ? 1 : -1
+            }
 
-            readonly property real leftEdge: drawer.x
+            readonly property real leftEdge: corner.isRight ? drawer.x : (width - (drawer.x + drawer.width))
             readonly property real rightEdge: width - corner.bezel
             readonly property real topEdge: corner.bezel
-            readonly property real bottomEdge: drawer.y + drawer.height
+            readonly property real bottomEdge: corner.isTop ? (drawer.y + drawer.height) : (height - drawer.y)
             readonly property real curve: Math.max(0, Math.min(corner.curveRadius,
                 (rightEdge - leftEdge) / 2, (bottomEdge - topEdge) / 2))
 
@@ -346,9 +360,16 @@ PanelWindow { // qmllint disable uncreatable-type
             id: drawer
             visible: width > 0 && height > 0
             clip: true
-            anchors { top: parent.top; right: parent.right }
-            anchors.topMargin: Math.max(0, corner.bezel - 1)
-            anchors.rightMargin: Math.max(0, corner.bezel - 1)
+            anchors {
+                top: corner.isTop ? parent.top : undefined
+                bottom: !corner.isTop ? parent.bottom : undefined
+                left: !corner.isRight ? parent.left : undefined
+                right: corner.isRight ? parent.right : undefined
+            }
+            anchors.topMargin: corner.isTop ? Math.max(0, corner.bezel - 1) : 0
+            anchors.bottomMargin: !corner.isTop ? Math.max(0, corner.bezel - 1) : 0
+            anchors.leftMargin: !corner.isRight ? Math.max(0, corner.bezel - 1) : 0
+            anchors.rightMargin: corner.isRight ? Math.max(0, corner.bezel - 1) : 0
             property real contentHeight: heading.height + list.height + 12
             width: corner.drawerWidth * drawerReveal.progress
             height: contentHeight * drawerReveal.progress
@@ -359,7 +380,12 @@ PanelWindow { // qmllint disable uncreatable-type
             }
 
             Item {
-                anchors { right: parent.right; top: parent.top }
+                anchors {
+                    top: corner.isTop ? parent.top : undefined
+                    bottom: !corner.isTop ? parent.bottom : undefined
+                    left: !corner.isRight ? parent.left : undefined
+                    right: corner.isRight ? parent.right : undefined
+                }
                 width: corner.drawerWidth
                 height: heading.height + list.height + 12
                 visible: corner.open
@@ -573,7 +599,12 @@ PanelWindow { // qmllint disable uncreatable-type
 
         Item {
             id: hotCorner
-            anchors { top: parent.top; right: parent.right }
+            anchors {
+                top: corner.isTop ? parent.top : undefined
+                bottom: !corner.isTop ? parent.bottom : undefined
+                left: !corner.isRight ? parent.left : undefined
+                right: corner.isRight ? parent.right : undefined
+            }
             width: 22
             height: 22
         }

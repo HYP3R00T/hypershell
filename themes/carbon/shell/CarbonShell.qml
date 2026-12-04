@@ -7,6 +7,11 @@ Item {
     id: shell
 
     property string colorsPath: decodeURIComponent(Qt.resolvedUrl("../colors.toml").toString().replace(/^file:\/\//, ""))
+    property var hostShell: null
+    property var hostBarWidgetRegistry: null
+    property var hostBarConfig: ({})
+    property bool barHiddenByToggle: false
+    readonly property alias barAdapter: omarchyBarAdapter
     readonly property int dockHeight: bottomPanel.visible ? bottomPanel.rowHeight : 0
     readonly property color frameColor: carbonPalette.frame
     readonly property int bezel: 5
@@ -29,6 +34,49 @@ Item {
         path: shell.colorsPath
     }
 
+    function toggleBottomCalendar() {
+        bottomPanel.calendarOpen = !bottomPanel.calendarOpen;
+    }
+
+    function setBottomCalendarOpen(open) {
+        bottomPanel.calendarOpen = !!open;
+    }
+
+    function isBottomCalendarOpen() {
+        return bottomPanel.calendarOpen;
+    }
+
+    CarbonZoneMap {
+        id: zoneMap
+    }
+
+    OmarchyBarAdapter {
+        id: omarchyBarAdapter
+        hostShell: shell.hostShell
+        barWidgetRegistry: shell.hostBarWidgetRegistry
+        barConfig: shell.hostBarConfig
+        themePalette: carbonPalette
+        position: "top"
+        barSize: shell.bezel + 30
+        barHidden: shell.barHiddenByToggle || shell.dockHeight === 0
+    }
+
+    Process {
+        id: barHiddenProbe
+        running: true
+        command: ["test", "-f", Quickshell.env("HOME") + "/.local/state/omarchy/toggles/bar-off"]
+        onExited: exitCode => {
+            shell.barHiddenByToggle = exitCode === 0;
+        }
+    }
+
+    FileView {
+        path: Quickshell.env("HOME") + "/.local/state/omarchy/toggles"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: barHiddenProbe.running = true
+    }
+
     FileView {
         path: Quickshell.env("HOME") + "/.local/state/omarchy/current/theme.name"
         watchChanges: true
@@ -47,15 +95,20 @@ Item {
         id: bottomPanel
         targetScreen: shell.targetScreen
         themeActive: shell.themeActive
+        barHiddenByToggle: shell.barHiddenByToggle
         motionEnabled: shell.motionEnabled
         themePalette: carbonPalette
         bezel: shell.bezel
         curveRadius: shell.frameRadius
         frameCornerRadius: shell.bottomFrameRadius
         today: clock.date
+        barAdapter: omarchyBarAdapter
+        leftWidgetIds: zoneMap.bottomLeft.widgetIds
+        bottomLeftZone: bottomLeftCorner
     }
 
     NotificationCorner {
+        readonly property string noticeZone: zoneMap.zoneForModule("notifications") || "topRight"
         targetScreen: shell.targetScreen
         enabledForTheme: shell.themeActive
         blockedByFullscreen: bottomPanel.underFullscreen
@@ -63,6 +116,41 @@ Item {
         themePalette: carbonPalette
         bezel: shell.bezel
         curveRadius: shell.frameRadius
+        zoneId: noticeZone
+        triggerMode: zoneMap.configFor(noticeZone).triggerMode
+    }
+
+    CornerZoneWindow {
+        id: topLeftCorner
+        targetScreen: shell.targetScreen
+        enabledForTheme: shell.themeActive && zoneMap.topLeft.module !== "notifications"
+        blockedByFullscreen: bottomPanel.underFullscreen
+        motionEnabled: shell.motionEnabled
+        themePalette: carbonPalette
+        bezel: shell.bezel
+        curveRadius: shell.frameRadius
+        zoneId: "topLeft"
+        triggerMode: zoneMap.topLeft.triggerMode
+        title: zoneMap.topLeft.title
+        widgetIds: zoneMap.topLeft.widgetIds
+        barAdapter: omarchyBarAdapter
+    }
+
+    CornerZoneWindow {
+        id: bottomLeftCorner
+        targetScreen: shell.targetScreen
+        enabledForTheme: shell.themeActive && zoneMap.bottomLeft.module !== "notifications"
+        blockedByFullscreen: bottomPanel.underFullscreen
+        motionEnabled: shell.motionEnabled
+        themePalette: carbonPalette
+        bezel: shell.bezel
+        curveRadius: shell.frameRadius
+        bottomInset: shell.dockHeight > 0 ? (shell.dockHeight - shell.bezel) : 0
+        zoneId: "bottomLeft"
+        triggerMode: zoneMap.bottomLeft.triggerMode
+        title: zoneMap.bottomLeft.title
+        widgetIds: zoneMap.bottomLeft.widgetIds
+        barAdapter: omarchyBarAdapter
     }
 
     Process {
@@ -120,5 +208,8 @@ Item {
         frameRadius: shell.frameRadius
         themePalette: carbonPalette
         timeLabel: Qt.formatTime(clock.date, "HH:mm")
+        barAdapter: omarchyBarAdapter
+        triggerMode: zoneMap.topCenter.triggerMode
+        configuredWidgetIds: zoneMap.topCenter.widgetIds
     }
 }

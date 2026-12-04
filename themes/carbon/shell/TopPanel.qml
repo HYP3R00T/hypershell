@@ -18,6 +18,9 @@ PanelWindow { // qmllint disable uncreatable-type
     required property int frameRadius
     required property CarbonPalette themePalette
     required property string timeLabel
+    property OmarchyBarAdapter barAdapter: null
+    property string triggerMode: "both"
+    property var configuredWidgetIds: []
 
     screen: panel.targetScreen
     visible: panel.themeActive
@@ -196,6 +199,9 @@ PanelWindow { // qmllint disable uncreatable-type
             motionEnabled: panel.motionEnabled
             workspaceEntries: panel.workspaceEntries
             timeLabel: panel.timeLabel
+            barAdapter: panel.barAdapter
+            triggerMode: panel.triggerMode
+            configuredWidgetIds: panel.configuredWidgetIds
             availableHeight: panel.height - panel.bezel
         }
     }

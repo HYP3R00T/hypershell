@@ -32,7 +32,7 @@ FocusScope {
     property var currentPanelItem: null
     property var currentKeyboardPanel: null
 
-    readonly property var sections: [
+    readonly property var allSections: [
         { key: "omarchy.agents", label: "Agents", icon: "bot", glyph: "" },
         { key: "omarchy.audio", label: "Audio", icon: "audio-lines", glyph: "" },
         { key: "omarchy.monitor", label: "Display", icon: "monitor", glyph: "" },
@@ -42,6 +42,26 @@ FocusScope {
         { key: "omarchy.weather", label: "Weather", icon: "cloud-sun", glyph: "" },
         { key: "omarchy.elsewhen", label: "World Clock", icon: "", glyph: "󰥔" }
     ]
+
+    readonly property var sections: {
+        if (!useOmarchyPanels || !barAdapter || !barAdapter.barWidgetRegistry)
+            return allSections;
+        const widgets = barAdapter.barWidgetRegistry.widgets || ({});
+        const layout = barAdapter.layoutConfig || ({});
+        const regions = ["left", "centerBegin", "center", "centerEnd", "right"];
+        const configured = {};
+        let hasLayout = false;
+        for (let r = 0; r < regions.length; r++) {
+            const list = layout[regions[r]];
+            if (!Array.isArray(list)) continue;
+            hasLayout = true;
+            for (let i = 0; i < list.length; i++) {
+                if (list[i] && list[i].id)
+                    configured[String(list[i].id)] = true;
+            }
+        }
+        return allSections.filter(s => !!widgets[s.key] && (!hasLayout || !!configured[s.key]));
+    }
 
     property var hostedContentItem: null
     readonly property Item loadedPanelItem: hostedContentItem as Item

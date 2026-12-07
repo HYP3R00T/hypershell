@@ -19,7 +19,7 @@ PanelWindow { // qmllint disable uncreatable-type
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
-    WlrLayershell.layer: WlrLayer.Bottom
+    WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "omarchy-top-preview-frame"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region {}

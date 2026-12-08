@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "hyperoot.workspaces",
+  "name": "Dynamic Workspaces",
+  "version": "1.0.0",
+  "author": "HyperShell",
+  "description": "Dynamic per-monitor workspace indicators",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Workspaces.qml"
+  },
+  "barWidget": {
+    "displayName": "Dynamic Workspaces",
+    "description": "Dynamic per-monitor workspace indicators",
+    "category": "Compositor",
+    "allowMultiple": false
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.workspaces"
+  }
+}

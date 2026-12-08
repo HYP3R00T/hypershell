@@ -46,6 +46,12 @@ FocusScope {
 
     readonly property bool useOmarchyWidgets: !!(barAdapter && barAdapter.barWidgetRegistry
         && Object.keys(barAdapter.barWidgetRegistry.widgets || {}).length > 0)
+    readonly property var workspaceWidgetEntry: {
+        const left = barAdapter?.layoutConfig?.left;
+        return Array.isArray(left)
+            ? left.find(entry => entry && ["hyperoot.workspaces", "omarchy.workspaces"].includes(entry.id)) || ({})
+            : ({});
+    }
     readonly property var notchWidgetEntries: {
         const layout = barAdapter?.layoutConfig;
         if (!layout) return [];
@@ -98,7 +104,9 @@ FocusScope {
     readonly property int statusHeight: 10
     readonly property int headerInset: 18
     readonly property int clockClearance: 10
-    property real workspaceExtraWidth: Math.max(0, workspaceEntries.length - reservedWorkspaceMarks) * 2 * workspaceMarkPitch
+    property real workspaceExtraWidth: workspaceWidget.widgetReady
+        ? Math.max(0, workspaceWidget.implicitWidth - reservedWorkspaceMarks * workspaceMarkPitch) * 2
+        : Math.max(0, workspaceEntries.length - reservedWorkspaceMarks) * 2 * workspaceMarkPitch
     readonly property real hoverProgress: zoneState.hoverProgress
     readonly property real controlsProgress: zoneState.expandProgress
     readonly property int hoverStripHeight: 28
@@ -238,6 +246,7 @@ FocusScope {
         contentItem: Item {
             Row {
                 id: workspaceMarks
+                visible: !workspaceWidget.widgetReady
                 readonly property real pitch: Math.min(island.workspaceMarkPitch,
                     Math.max(0.5, (notchClock.x - island.headerInset - island.clockClearance)
                         / Math.max(1, island.workspaceEntries.length)))
@@ -265,6 +274,22 @@ FocusScope {
                         }
                     }
                 }
+            }
+
+            OmarchyWidgetHost {
+                id: workspaceWidget
+                adapter: island.barAdapter
+                entry: island.workspaceWidgetEntry
+                region: "left"
+                orderIndex: 0
+                fixedEdge: "start"
+                carbonWorkspaceStyle: true
+                motionEnabled: island.motionEnabled
+                anchors.left: parent.left
+                anchors.leftMargin: island.headerInset
+                anchors.verticalCenter: parent.verticalCenter
+                width: implicitWidth
+                height: implicitHeight
             }
 
             Label {

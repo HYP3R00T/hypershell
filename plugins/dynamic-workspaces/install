@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+source_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/plugin" && pwd)
+plugin_dir="$HOME/.config/omarchy/plugins/hyperoot.workspaces"
+marker="$plugin_dir/.hypershell-checksums"
+files=(manifest.json Workspaces.qml backend.lua)
+
+omarchy plugin validate "$source_dir"
+
+# The old backend remains in place, but changed copies must be reconciled
+# before bindings start loading the new one.
+legacy_backend="$HOME/.config/hypr/dynamic-workspaces.lua"
+if [[ ! -e "$plugin_dir/backend.lua" && ! -L "$plugin_dir/backend.lua" ]] && [[ -e "$legacy_backend" || -L "$legacy_backend" ]]; then
+  if [[ -L "$legacy_backend" || ! -f "$legacy_backend" ]] || ! cmp -s "$source_dir/backend.lua" "$legacy_backend"; then
+    echo "Existing backend differs from HyperShell: $legacy_backend; reconcile it before installing." >&2
+    exit 1
+  fi
+fi
+
+# Adopt the exact dotfiles version; preserve unrelated or locally edited files.
+for file in "${files[@]}"; do
+  target="$plugin_dir/$file"
+  [[ -e "$target" || -L "$target" ]] || continue
+  if [[ -L "$target" || ! -f "$target" ]]; then
+    echo "Refusing to replace non-regular file: $target" >&2
+    exit 1
+  fi
+  if cmp -s "$source_dir/$file" "$target"; then continue; fi
+  actual=$(sha256sum "$target")
+  actual=${actual%% *}
+  expected=""
+  if [[ -f "$marker" && ! -L "$marker" ]]; then
+    expected=$(awk -v name="$file" '$2 == name { print $1; exit }' "$marker")
+  fi
+  case "$file:$actual" in
+    manifest.json:ee50c162f325c33b6bc135e0444f51695b2517c9f0695c87de8c82cc1a66c0d9|Workspaces.qml:e0f73279dd4f1211482d8d65f2b194adc1b6994308426b595e313780b6190f67) continue ;;
+  esac
+  if [[ -z "$expected" || "$actual" != "$expected" ]]; then
+    echo "Local changes found in $target; preserve and reconcile them before installing." >&2
+    exit 1
+  fi
+done
+
+if [[ -L "$plugin_dir" || -L "$marker" ]]; then
+  echo "Refusing symlinked plugin directory or checksum file: $plugin_dir" >&2
+  exit 1
+fi
+mkdir -p "$plugin_dir"
+for file in "${files[@]}"; do
+  install -m 644 "$source_dir/$file" "$plugin_dir/$file"
+done
+(cd "$plugin_dir" && sha256sum "${files[@]}") > "$marker"
+echo "Installed Dynamic Workspaces in $plugin_dir"
+echo "Load backend.lua from Hyprland bindings and select hyperoot.workspaces in the bar."

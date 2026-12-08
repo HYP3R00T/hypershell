@@ -4,6 +4,10 @@ A collection of themes, wallpapers, and shell plugins for Omarchy.
 
 Run `mise run site` to open the [interactive website preview](website/).
 
+## Plugins
+
+[**Dynamic Workspaces**](plugins/dynamic-workspaces/) provides a per-monitor workspace model and an Omarchy bar widget.
+
 ## Themes
 
 [**Carbon**](themes/carbon/) pairs charcoal surfaces with blue accents and

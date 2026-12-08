@@ -64,6 +64,9 @@ Brave Origin, Chromium, Chrome, and Edge.
 
 The top panel shows workspaces on its monitor. If your Hyprland configuration
 supplies a dynamic workspace model, Carbon uses it automatically.
+When the bar's left section includes Dynamic Workspaces or Omarchy's workspace
+widget, Carbon shows it in the top panel in place of the workspace marks. Click
+the active Dynamic Workspaces indicator to cycle its layout.
 
 `shell/CarbonShell.qml` composes the desktop frame, panels, and notification corner.
 Use QML anchors to place a surface at the left, center, or right of any row.

@@ -12,6 +12,8 @@ Item {
     required property string region
     required property int orderIndex
     property string fixedEdge: "center"
+    property bool carbonWorkspaceStyle: false
+    property bool motionEnabled: false
 
     readonly property string moduleName: String(entry && entry.id ? entry.id : "")
     readonly property var moduleSettings: entry && typeof entry === "object" ? entry : ({})
@@ -25,8 +27,8 @@ Item {
     readonly property bool widgetReady: !!activeItem && activeItem.visible && (activeItem.implicitWidth > 0 || activeItem.width > 0)
 
     visible: true
-    implicitWidth: visible ? Math.max(0, activeItem.implicitWidth || activeItem.width) : 0
-    implicitHeight: visible ? Math.max(0, activeItem.implicitHeight || activeItem.height || adapter.barSize) : 0
+    implicitWidth: activeItem ? Math.max(0, activeItem.implicitWidth || activeItem.width) : 0
+    implicitHeight: activeItem ? Math.max(0, activeItem.implicitHeight || activeItem.height || adapter.barSize) : 0
 
     Component.onCompleted: {
         updateShellFacade();
@@ -41,6 +43,8 @@ Item {
     onActiveItemChanged: Qt.callLater(injectProps)
     onModuleSettingsChanged: injectProps()
     onFixedEdgeChanged: injectProps()
+    onCarbonWorkspaceStyleChanged: injectProps()
+    onMotionEnabledChanged: injectProps()
 
     function updateShellFacade() {
         barFacade.shell = adapter && moduleName
@@ -55,6 +59,9 @@ Item {
         if ("bar" in target) target.bar = barFacade;
         if ("moduleName" in target) target.moduleName = moduleName;
         if ("settings" in target) target.settings = moduleSettings;
+        if ("carbonStyle" in target) target.carbonStyle = carbonWorkspaceStyle;
+        if ("carbonMuted" in target) target.carbonMuted = adapter.themePalette.muted;
+        if ("carbonMotion" in target) target.carbonMotion = motionEnabled;
         if (adapter && adapter.isNotchHosted(moduleName))
             adapter.suppressFloatingPopup(target);
     }

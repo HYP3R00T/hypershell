@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell.Io
 
 // Hosts a single Omarchy bar-widget plugin instance inside Carbon's bar
 // surfaces and injects the Bar + PluginBarApi contract expected by it.
@@ -23,7 +24,16 @@ Item {
         if (!widgets || !moduleName) return null;
         return widgets[moduleName] ? widgets[moduleName].component : null;
     }
-    readonly property var activeItem: widgetLoader.item
+    readonly property var registryMetadata: {
+        const registry = adapter ? adapter.barWidgetRegistry : null;
+        const widgets = registry ? registry.widgets : null;
+        return widgets && widgets[moduleName] ? widgets[moduleName].metadata : null;
+    }
+    readonly property bool needsFallback: !registryComponent && registryMetadata
+        && registryMetadata.firstParty && adapter.isNotchHosted(moduleName)
+        && !!registryMetadata.sourceDir
+    property var fallbackManifestEntry: null
+    readonly property var activeItem: registryComponent ? widgetLoader.item : fallbackLoader.item
     readonly property bool widgetReady: !!activeItem && activeItem.visible && (activeItem.implicitWidth > 0 || activeItem.width > 0)
 
     visible: true
@@ -40,7 +50,11 @@ Item {
     onRegionChanged: updateShellFacade()
     onOrderIndexChanged: updateShellFacade()
     onModuleNameChanged: updateShellFacade()
-    onActiveItemChanged: Qt.callLater(injectProps)
+    onNeedsFallbackChanged: if (!needsFallback) fallbackDelay.fallbackReady = false
+    onActiveItemChanged: {
+        Qt.callLater(injectProps);
+        if (adapter) adapter.slotUpdated(host);
+    }
     onModuleSettingsChanged: injectProps()
     onFixedEdgeChanged: injectProps()
     onCarbonWorkspaceStyleChanged: injectProps()
@@ -107,11 +121,52 @@ Item {
     Loader {
         id: widgetLoader
         anchors.centerIn: parent
-        active: host.registryComponent !== null
+        active: host.adapter.widgetsEnabled && host.registryComponent !== null
         sourceComponent: host.registryComponent
         onLoaded: {
             host.injectProps();
             Qt.callLater(host.injectProps);
         }
+    }
+
+    // Some Omarchy versions leave configured widgets metadata-only after a
+    // bar switch. Load the installed widget's manifest as a fallback, never a
+    // bundled copy; prefer Omarchy's registry as soon as it supplies one.
+    FileView {
+        id: fallbackManifest
+        path: host.needsFallback ? host.registryMetadata.sourceDir + "/manifest.json" : ""
+        onLoaded: {
+            try {
+                const manifest = JSON.parse(text());
+                const entry = manifest.entryPoints ? String(manifest.entryPoints.barWidget || "") : "";
+                host.fallbackManifestEntry = manifest.id === host.moduleName && entry
+                    ? { id: manifest.id, sourceDir: host.registryMetadata.sourceDir, entry: entry } : null;
+            } catch (_) {
+                host.fallbackManifestEntry = null;
+            }
+        }
+        onLoadFailed: host.fallbackManifestEntry = null
+    }
+
+    Loader {
+        id: fallbackLoader
+        anchors.centerIn: parent
+        active: host.adapter.widgetsEnabled && fallbackDelay.fallbackReady
+            && host.needsFallback && !!host.fallbackManifestEntry
+            && host.fallbackManifestEntry.id === host.moduleName
+            && host.fallbackManifestEntry.sourceDir === host.registryMetadata.sourceDir
+        source: active ? "file://" + host.fallbackManifestEntry.sourceDir + "/" + host.fallbackManifestEntry.entry : ""
+        onLoaded: {
+            host.injectProps();
+            Qt.callLater(host.injectProps);
+        }
+    }
+
+    Timer {
+        id: fallbackDelay
+        property bool fallbackReady: false
+        interval: 1500
+        running: host.needsFallback && !fallbackReady
+        onTriggered: fallbackReady = true
     }
 }

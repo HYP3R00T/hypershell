@@ -64,6 +64,7 @@ FocusScope {
     }
 
     property var hostedContentItem: null
+    property var hostedOriginalParent: null
     readonly property Item loadedPanelItem: hostedContentItem as Item
     readonly property var loadedPanelObj: hostedContentItem
     readonly property bool hasInnerFlickable: !!(loadedPanelObj
@@ -106,9 +107,7 @@ FocusScope {
     }
 
     function closeHostedPanel() {
-        if (hostedContentItem)
-            hostedContentItem.visible = false;
-        hostedContentItem = null;
+        detachHostedContent();
         if (openPanelItem && typeof openPanelItem.close === "function")
             openPanelItem.close();
         openPanelItem = null;
@@ -116,11 +115,24 @@ FocusScope {
         currentKeyboardPanel = null;
     }
 
+    Component.onDestruction: closeHostedPanel()
+
+    function detachHostedContent() {
+        if (hostedContentItem) {
+            hostedContentItem.visible = false;
+            hostedContentItem.anchors.fill = null;
+            if (hostedOriginalParent) {
+                hostedContentItem.parent = hostedOriginalParent;
+                hostedContentItem.anchors.fill = hostedOriginalParent;
+            }
+        }
+        hostedContentItem = null;
+        hostedOriginalParent = null;
+    }
+
     function attachLoadedContent(kp) {
         if (!kp) {
-            if (hostedContentItem)
-                hostedContentItem.visible = false;
-            hostedContentItem = null;
+            detachHostedContent();
             return;
         }
         if ("contentRequested" in kp)
@@ -133,8 +145,10 @@ FocusScope {
             });
             return;
         }
-        if (hostedContentItem && hostedContentItem !== item)
-            hostedContentItem.visible = false;
+        if (hostedContentItem !== item) {
+            detachHostedContent();
+            hostedOriginalParent = item.parent;
+        }
         if ("contentWidth" in kp)
             kp.contentWidth = Qt.binding(() => panelHost.width);
         item.parent = panelHost;
@@ -151,9 +165,7 @@ FocusScope {
         currentPanelItem = target;
         currentKeyboardPanel = kp;
         if (!active || !target) {
-            if (hostedContentItem)
-                hostedContentItem.visible = false;
-            hostedContentItem = null;
+            detachHostedContent();
             openPanelItem = null;
             return;
         }
@@ -163,6 +175,16 @@ FocusScope {
         if (typeof target.open === "function")
             target.open();
         openPanelItem = target;
+    }
+
+    Connections {
+        target: center.barAdapter
+        function onShuttingDown() { center.closeHostedPanel(); }
+        function onSlotUpdated(slot) {
+            if (center.active && slot && slot.moduleName === center.selectedModule
+                && slot.activeItem !== center.currentPanelItem)
+                Qt.callLater(center.syncHostedPanel);
+        }
     }
 
     function refresh() {

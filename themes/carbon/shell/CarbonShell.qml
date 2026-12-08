@@ -22,6 +22,19 @@ Item {
     property real bottomFrameRadius: gapless ? 0 : frameRadius
     readonly property int gapTransitionMs: 340
     property bool themeActive: false
+    onThemeActiveChanged: {
+        if (!themeActive) {
+            omarchyBarAdapter.shuttingDown();
+            // Closing a built-in panel can queue service updates. Let those
+            // callbacks run before destroying its widget instance.
+            Qt.callLater(() => {
+                if (!shell.themeActive)
+                    omarchyBarAdapter.widgetsEnabled = false;
+            });
+        } else {
+            omarchyBarAdapter.widgetsEnabled = true;
+        }
+    }
     readonly property ShellScreen targetScreen: Quickshell.screens[0] ?? null
 
     Behavior on bottomFrameRadius {

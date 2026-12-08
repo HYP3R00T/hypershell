@@ -36,6 +36,9 @@ QtObject {
     property var clickTargets: []
     property var lastPopoutCard: null
     property var slots: []
+    signal slotUpdated(var slot)
+    signal shuttingDown()
+    property bool widgetsEnabled: false
     readonly property var _widgetShellCache: ({})
 
     signal tooltipRequested(var target, string text)
@@ -118,6 +121,7 @@ QtObject {
         const next = slots.slice();
         next.push(slot);
         slots = next;
+        slotUpdated(slot);
     }
 
     function unregisterSlot(slot) {

@@ -75,6 +75,12 @@ animates opening and closing with the same easing. A surface can supply its
 own duration or follow Hyprland's animations setting. Omarchy hooks, plugin
 patches, and setup scripts live in `integrations/omarchy/`.
 
+The control center hosts Omarchy's installed built-in widgets. If an Omarchy
+version leaves a configured widget without a component after switching bars,
+Carbon loads that first-party widget from its installed manifest after a short
+delay. It prefers the shell's registry whenever a component is available; no
+copies of the built-in panels are bundled with Carbon.
+
 ## Follow Carbon in Firefox and Zen
 
 In the browser, open `about:profiles` and copy the **Root Directory** of the

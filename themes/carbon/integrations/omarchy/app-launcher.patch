@@ -1,6 +1,6 @@
 --- a/Dock.qml
 +++ b/Dock.qml
-@@ -16,12 +16,17 @@
+@@ -16,12 +16,15 @@
    property var shell: null
    property var manifest: null
 
@@ -16,8 +16,6 @@
    readonly property string position: DockModel.normalizePosition(dockConfig.position)
    readonly property bool vertical: DockModel.isVertical(position)
    readonly property string visibility: DockModel.normalizeVisibility(dockConfig.visibility, dockConfig.autohide)
-+  // Compatibility for a preserved DockWindow from the earlier clone.
-+  readonly property bool autohide: visibility === "hidden"
    // Auto unless set to glassy or none, or turned on or off as the
    // backdrop it used to be.
    readonly property string background: dockConfig.background || (dockConfig.backdrop === false ? "none" : dockConfig.backdrop === true ? "glassy" : "auto")

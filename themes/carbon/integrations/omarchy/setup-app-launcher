@@ -2,13 +2,10 @@
 set -euo pipefail
 
 check_only=false
-preserve_dock_window=false
 if [[ ${1:-} == --check && $# == 1 ]]; then
   check_only=true
-elif [[ ${1:-} == --preserve-dock-window && $# == 1 ]]; then
-  preserve_dock_window=true
 elif [[ $# != 0 ]]; then
-  echo "Usage: $0 [--check|--preserve-dock-window]" >&2
+  echo "Usage: $0 [--check]" >&2
   exit 2
 fi
 
@@ -29,6 +26,7 @@ fingerprint() (
 
 cp -aL "$source_dir" "$stage/dock"
 patch --batch --forward --fuzz=0 -d "$stage/dock" -p1 <"$integration_dir/app-launcher.patch"
+patch --batch --forward --fuzz=0 -d "$stage/dock" -p1 <"$integration_dir/floating-dock.patch"
 cp "$integration_dir/../../shell/PanelReveal.qml" "$stage/dock/"
 
 if $check_only; then
@@ -37,6 +35,9 @@ if $check_only; then
   echo "Carbon launcher is compatible with the installed Omarchy dock."
   if [[ -e "$clone" || -L "$clone" ]] && { [[ ! -f "$marker" ]] || ! fingerprint "$clone" | cmp -s - "$marker"; }; then
     echo "The installed dock clone has local changes; reconcile them before updating." >&2
+  fi
+  if [[ -f "$clone/$overlay" ]] && cmp -s "$clone/$overlay" "$clone/DockWindow.qml"; then
+    echo "The old dock overlay is still active; run the installer to migrate it."
   fi
   exit 0
 fi
@@ -47,22 +48,16 @@ if [[ -e "$clone" || -L "$clone" ]]; then
     exit 1
   fi
   if ! fingerprint "$clone" | cmp -s - "$marker"; then
-    if ! $preserve_dock_window || [[ -e "$clone/$overlay" || -L "$clone/DockWindow.qml" ]] \
-      || ! fingerprint "$clone" | awk '$2 != "./DockWindow.qml"' | cmp -s - <(awk '$2 != "./DockWindow.qml"' "$marker"); then
-      echo "The existing dock clone has local changes. Its files were preserved." >&2
-      exit 1
-    fi
-    cp "$clone/DockWindow.qml" "$stage/dock/$overlay"
-  elif [[ -f "$clone/$overlay" && ! -L "$clone/$overlay" ]]; then
+    echo "The existing dock clone has local changes. Its files were preserved." >&2
+    exit 1
+  fi
+  if [[ -f "$clone/$overlay" && ! -L "$clone/$overlay" ]]; then
     cp "$clone/$overlay" "$stage/dock/$overlay"
   fi
 else
   omarchy plugin clone omarchy.dock
 fi
 
-if [[ -f "$stage/dock/$overlay" ]]; then
-  cp "$stage/dock/$overlay" "$stage/dock/DockWindow.qml"
-fi
 cp "$clone/manifest.json" "$stage/dock/manifest.json"
 omarchy plugin validate "$stage/dock"
 cp -a "$stage/dock/." "$clone/"

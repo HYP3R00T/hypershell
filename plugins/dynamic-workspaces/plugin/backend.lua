@@ -12,7 +12,7 @@ local function workspace_list(monitor)
   local highest, active_empty = 0, nil
 
   for _, workspace in ipairs(hl.get_workspaces()) do
-    local id = workspace.id
+    local id = workspace.id or 0
     local overflow_block, overflow_slot = workspace.name:match(overflow_pattern)
     overflow_slot = tonumber(overflow_slot)
     if not workspace.special and (id > 0 or overflow_slot) then
@@ -37,7 +37,7 @@ local function workspace_list(monitor)
         slot = slot,
         id = id,
         occupied = workspace.windows > 0,
-        active = active ~= nil and id == active.id,
+        active = active ~= nil and workspace.name == active.name,
         guest = not slot,
       }
       if slot then
@@ -66,7 +66,11 @@ local function workspace_list(monitor)
   end
 
   table.sort(owned, function(left, right) return left.slot < right.slot end)
-  table.sort(guests, function(left, right) return left.id < right.id end)
+  table.sort(guests, function(left, right)
+    if left.id > 0 and right.id > 0 then return left.id < right.id end
+    if (left.id > 0) ~= (right.id > 0) then return left.id > 0 end
+    return left.key < right.key
+  end)
   for _, guest in ipairs(guests) do
     owned[#owned + 1] = guest
   end
@@ -150,7 +154,7 @@ function o.step_dynamic_workspace(offset, move_window)
       local target = entries[index + offset]
       local window = hl.get_active_window()
       if not target or not window or window.pinned or not window.workspace
-        or window.workspace.id ~= workspace.id then
+        or window.workspace.name ~= workspace.name then
         return
       end
       if target.slot and target.slot <= o.workspaces.slots then
@@ -197,7 +201,7 @@ function o.move_dynamic_workspace_index(index, follow)
     local target = entries[index]
     local window = hl.get_active_window()
     if not target or not window or window.pinned or not window.workspace
-      or window.workspace.id ~= workspace.id then
+      or window.workspace.name ~= workspace.name then
       return
     end
     if target.slot and target.slot <= o.workspaces.slots then
@@ -219,6 +223,18 @@ local named_watching = false
 local named_cascade = 0
 local FLOATED_TAG = "omarchy-mode-floated"
 local WORKSPACE_TAG = "omarchy-floating-workspace"
+
+-- The Omarchy dock reads numbered layouts from its own helper. Named
+-- workspaces keep their mode in this backend instead.
+function o.dynamic_workspace_layout(workspace_name)
+  for _, workspace in ipairs(hl.get_workspaces()) do
+    if workspace.name == workspace_name and not workspace.special
+      and not (workspace.id and workspace.id >= 1) then
+      return named_modes[workspace.name] or workspace.tiled_layout or ""
+    end
+  end
+  return ""
+end
 
 local function has_tag(window, target)
   for _, tag in ipairs(window.tags or {}) do
@@ -290,13 +306,13 @@ local function ensure_named_watch()
 
   hl.on("window.open", function(window)
     local ws = window.workspace
-    if ws and ws.id and ws.id < 0 and not ws.special and named_modes[ws.name] == "floating" then
+    if ws and not (ws.id and ws.id >= 1) and not ws.special and named_modes[ws.name] == "floating" then
       float_named_windows({ window })
     end
   end)
 
   hl.on("window.move_to_workspace", function(window, workspace)
-    if not workspace or not workspace.id or workspace.id >= 0 or workspace.special then
+    if not workspace or (workspace.id and workspace.id >= 1) or workspace.special then
       return
     end
     hl.timer(function()
@@ -340,8 +356,8 @@ function o.cycle_workspace_layout(back)
       return
     end
 
-    -- Named dynamic workspaces have negative IDs, which omarchy-hyprland-workspace-layout-toggle
-    -- and workspace-modes.lua skip. Cycle dwindle -> scrolling -> floating directly here.
+    -- Omarchy's layout helper only handles numbered workspaces. Cycle named
+    -- workspaces directly here.
     ensure_named_watch()
     local current = named_modes[workspace.name] or workspace.tiled_layout or "dwindle"
     local next_mode = next_named_mode(current, back)
@@ -361,7 +377,7 @@ function o.cycle_workspace_layout(back)
     end
 
     hl.exec_cmd(string.format(
-      [[state="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/workspace-layout-notification"; last=""; [ -r "$state" ] && read -r last <"$state"; id=$(omarchy-notification-send -p -r "${last:-0}" -g 󱂬 "$(omarchy-i18n %s)") && [ -n "$id" ] && mkdir -p "$(dirname "$state")" && printf '%%s\n' "$id" >"$state"; omarchy-shell -q omarchy.workspaces refresh]],
+      [[state="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/workspace-layout-notification"; last=""; [ -r "$state" ] && read -r last <"$state"; id=$(omarchy-notification-send -p -r "${last:-0}" -g 󱂬 "$(omarchy-i18n %s)") && [ -n "$id" ] && mkdir -p "$(dirname "$state")" && printf '%%s\n' "$id" >"$state"; omarchy-shell -q omarchy.workspaces refresh; omarchy-shell -q omarchy.dock refresh]],
       i18n_key
     ))
   end

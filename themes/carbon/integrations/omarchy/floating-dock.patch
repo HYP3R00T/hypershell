@@ -1,0 +1,100 @@
+--- a/Dock.qml
++++ b/Dock.qml
+@@ -352,15 +352,22 @@
+   property var readModes: ({})
+   property var pendingModes: []
+   property int modeGeneration: 0
+-  property int modeProcWorkspace: -1
++  property var modeProcWorkspace: -1
+   property int modeProcGeneration: 0
++
++  function workspaceKeyFor(workspace) {
++    if (!workspace) return ""
++    if (workspace.id >= 1) return workspace.id
++    var name = String(workspace.name || "")
++    return name && !name.startsWith("special:") ? "name:" + name : ""
++  }
+
+   function isFloating(workspaceId) {
+     return root.modes[workspaceId] === "floating"
+   }
+
+   function readMode(workspaceId) {
+-    if (!(workspaceId >= 1) || root.readModes[workspaceId]) return
++    if (!workspaceId || root.readModes[workspaceId]) return
+     root.readModes[workspaceId] = true
+     root.pendingModes.push(workspaceId)
+     root.readNextMode()
+@@ -370,7 +377,11 @@
+     if (modeProc.running || root.pendingModes.length === 0) return
+     root.modeProcWorkspace = root.pendingModes.shift()
+     root.modeProcGeneration = root.modeGeneration
+-    modeProc.command = ["omarchy-hyprland-workspace-layout-current", String(root.modeProcWorkspace)]
++    // Named layouts belong to Dynamic Workspaces, not Omarchy's helper.
++    var key = String(root.modeProcWorkspace)
++    modeProc.command = key.startsWith("name:")
++      ? ["hyprctl", "repl", "if type(o) == 'table' and type(o.dynamic_workspace_layout) == 'function' then return o.dynamic_workspace_layout(" + JSON.stringify(key.slice(5)) + ") end; return ''"]
++      : ["omarchy-hyprland-workspace-layout-current", key]
+     modeProc.running = true
+   }
+
+@@ -380,12 +391,12 @@
+     root.modeGeneration++
+     var monitors = Hyprland.monitors.values
+     for (var i = 0; i < monitors.length; i++) {
+-      if (monitors[i].activeWorkspace) root.readMode(monitors[i].activeWorkspace.id)
++      if (monitors[i].activeWorkspace) root.readMode(root.workspaceKeyFor(monitors[i].activeWorkspace))
+     }
+     // Read the rest ahead of time, so the dock shows or hides the moment the
+     // user switches to one.
+     var workspaces = Hyprland.workspaces.values
+-    for (var j = 0; j < workspaces.length; j++) root.readMode(workspaces[j].id)
++    for (var j = 0; j < workspaces.length; j++) root.readMode(root.workspaceKeyFor(workspaces[j]))
+   }
+
+   Component.onCompleted: {
+--- a/DockWindow.qml
++++ b/DockWindow.qml
+@@ -28,6 +28,7 @@
+   readonly property var monitor: Hyprland.monitorFor(screen)
+   readonly property var workspace: monitor ? monitor.activeWorkspace : null
+   readonly property int workspaceId: workspace ? workspace.id : -1
++  readonly property var workspaceKey: dock ? dock.workspaceKeyFor(workspace) : ""
+   // The most fullscreen window on the workspace, as Hyprland counts it: 1 is
+   // maximized, and 2 or 3 fullscreen.
+   readonly property int fullscreenMode: currentFullscreenMode()
+@@ -50,7 +51,7 @@
+   function covered() {
+     return currentFullscreenMode() >= 2
+   }
+-  readonly property bool floating: !!dock && dock.isFloating(workspaceId)
++  readonly property bool floating: !!dock && dock.isFloating(workspaceKey)
+   // Whether the workspace has a window on it. One minimized to the dock waits
+   // on a workspace of its own, so it does not count.
+   readonly property bool occupied: {
+@@ -63,7 +64,7 @@
+   // An auto dock is glassy once its workspace has a window, and clear on
+   // the wallpaper of an empty one.
+   readonly property bool glassy: !!dock && (dock.background === "glassy" || (dock.background === "auto" && occupied))
+-  readonly property bool present: !!dock && dock.visibility !== "off" && (floating || !!workspace)
++  readonly property bool present: !!dock && dock.visibility !== "off" && floating
+   readonly property bool shown: present && fullscreenMode < 2
+   // A hidden dock waits off screen until the pointer reaches its edge, and
+   // stays while the pointer, a menu, or a drag still needs it. As it comes, the
+@@ -232,14 +233,14 @@
+   // marks to point that way.
+   readonly property bool submenuBefore: submenu.x < menu.x
+
+-  onWorkspaceIdChanged: if (dock) dock.readMode(workspaceId)
++  onWorkspaceKeyChanged: if (dock) dock.readMode(workspaceKey)
+   onShownChanged: {
+     if (shown) return
+     closeMenu()
+     endMove()
+     window.revealed = false
+   }
+-  Component.onCompleted: if (dock) dock.readMode(workspaceId)
++  Component.onCompleted: if (dock) dock.readMode(workspaceKey)
+
+   function openMenu(item, slot) {
+     window.settingsMenu = false

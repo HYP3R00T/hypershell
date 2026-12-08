@@ -106,11 +106,13 @@ Run the setup script again after an Omarchy update to refresh the clone.
 To check compatibility without changing the installed clone or restarting the shell,
 run `integrations/omarchy/setup-app-launcher --check`. If the existing clone has
 local changes, reconcile them before updating; the installer preserves them.
-If `DockWindow.qml` is the only locally changed file, run
-`integrations/omarchy/setup-app-launcher --preserve-dock-window` to retain it as
-a local overlay. Later updates retain that overlay, and changes to other files
-still stop the installer. The overlay keeps the older dock window behavior; it
-does not acquire upstream dock-window fixes automatically.
+The installer applies a small patch so the Omarchy dock appears only on floating
+workspaces, while taking the rest of the dock window from the installed Omarchy
+version. An existing `.carbon-local-DockWindow.qml` overlay is retained as a
+backup but no longer loaded. The compatibility check fails if a patch no longer
+applies after an Omarchy update. Named floating workspaces also require the
+current Dynamic Workspaces backend, loaded by Hyprland; without it the dock
+cannot determine their layout.
 
 ## Use the bottom-attached Omarchy menu
 

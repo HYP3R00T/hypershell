@@ -55,7 +55,8 @@ PanelWindow { // qmllint disable uncreatable-type
         }
 
         for (const window of Hyprland.toplevels.values) {
-            if (!window.wayland || window.wayland.parent) continue;
+            const minimized = DockModel.isMinimizedWorkspace(window.workspace?.name);
+            if (!window.wayland || (window.wayland.parent && !minimized)) continue;
             const appId = window.wayland.appId;
             const entry = appId ? DesktopEntries.heuristicLookup(appId)
                 ?? DesktopEntries.byId(DockModel.claimingEntryId(appId, terminalEntries)) : null;
@@ -79,9 +80,25 @@ PanelWindow { // qmllint disable uncreatable-type
         if (windows.length) {
             const rank = DockModel.pickWindow(windows.map(window => ({
                 workspaceId: window.workspace?.id,
+                minimized: DockModel.isMinimizedWorkspace(window.workspace?.name),
                 activated: window.activated
             })), workspaceId);
-            windows[rank]?.wayland?.activate();
+            const window = windows[rank];
+            if (!window) return;
+            let address = String(window.address || "").trim();
+            if (address && !address.startsWith("0x")) address = "0x" + address;
+            if (!/^0x[0-9a-f]+$/i.test(address)) {
+                window.wayland?.activate();
+                return;
+            }
+            const target = 'window = "address:' + address + '"';
+            if (DockModel.isMinimizedWorkspace(window.workspace?.name)) {
+                const focusedWorkspace = Hyprland.focusedMonitor?.activeWorkspace?.id ?? -1;
+                if (focusedWorkspace < 1) return;
+                Hyprland.dispatch('hl.dsp.window.move({ workspace = "' + focusedWorkspace + '", ' + target + ' })');
+            }
+            Hyprland.dispatch('hl.dsp.focus({ ' + target + ' })');
+            Hyprland.dispatch('hl.dsp.window.alter_zorder({ mode = "top", ' + target + ' })');
             return;
         }
         const entry = task.entry;
@@ -595,7 +612,7 @@ PanelWindow { // qmllint disable uncreatable-type
 
         Item {
             id: bottomLeftTrigger
-            visible: !!bar.bottomLeftZone
+            visible: !!bar.bottomLeftZone && !bar.useOmarchyLeftWidgets
             anchors.left: parent.left
             anchors.top: parent.top
             anchors.bottom: parent.bottom

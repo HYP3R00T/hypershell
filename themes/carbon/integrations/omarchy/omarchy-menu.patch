@@ -1,18 +1,15 @@
 --- a/Menu.qml
 +++ b/Menu.qml
-@@ -2,6 +2,8 @@
- import Quickshell.Io
+@@ -4,4 +4,6 @@
  import Quickshell.Wayland
  import QtQuick
 +import QtQuick.Controls.Basic as Controls
 +import Quickshell.Widgets
  import qs.Commons
  import qs.Commons as Commons
- import qs.Ui
-@@ -73,6 +75,15 @@
-   property bool opened: false
+@@ -78,4 +80,13 @@
    property string mode: "menu"
-   readonly property bool dmenuActive: mode === "select" || mode === "input"
+   readonly property bool dmenuActive: mode === "select" || mode === "input" || mode === "keybindings"
 +  readonly property bool bottomMenu: !dmenuActive && Commons.Color.pick("menu.layout", "") === "bottom-sidebar"
 +  readonly property int frameRadius: 8
 +  readonly property int sidebarWidth: Style.space(140)
@@ -24,9 +21,7 @@
 +    : (item(activeMenu)?.title || item(activeMenu)?.label || "")
    property string dmenuPrompt: ""
    property var dmenuOptions: []
-   property bool dmenuMultiple: false
-@@ -122,12 +133,15 @@
-   property var selectedBorderSpec: Border.surfaceSpec("menu", "selected-border", selectedBorder, 0)
+@@ -135,10 +146,13 @@
    readonly property real rowReservedBorderLeft: Border.left(selectedBorderSpec)
    readonly property real rowReservedBorderRight: Border.right(selectedBorderSpec)
 -  readonly property int cornerRadius: Style.cornerRadius
@@ -45,14 +40,12 @@
 +    : Math.max(Style.space(58), Style.font.body + Style.font.caption + Style.spacing.rowPaddingX * 2)
    // How much of the first hidden row stays visible at the fold — enough to
    // read as a cut-off row rather than a bottom border.
-   property int rowPeek: Math.round(baseRowHeight * 0.55)
-@@ -135,9 +149,12 @@
-   property int dividerHeight: Style.space(17)
-   property bool searchDivider: false
-   property int layoutSerial: 0
--  property int cardWidth: Math.min(root.dmenuActive ? Style.space(root.dmenuWidth) : ((root.activeMenu === "trigger.capture.screenrecord" || root.activeMenu === "appearance.font" || root.activeMenu === "update.kernel") ? Style.space(520) : Style.space(300)), panel.width - Style.gapsOut * 2)
-+  property int cardWidth: Math.min(bottomMenu ? Style.space(560) : root.dmenuActive ? Style.space(root.dmenuWidth) : ((root.activeMenu === "trigger.capture.screenrecord" || root.activeMenu === "appearance.font" || root.activeMenu === "update.kernel") ? Style.space(520) : Style.space(300)), panel.width - Style.gapsOut * 2)
-   property int visibleRowsHeight: root.dmenuActive ? dmenuRowListHeight(layoutSerial, displayModel.count, filterText) : rowListHeight(layoutSerial, displayModel.count, filterText, searchDivider)
+@@ -150,7 +164,10 @@
+   // Menus whose rows carry long labels get the wide card.
+   readonly property var wideMenus: ({ "trigger.capture.screenrecord": true, "appearance.font": true, "update.kernel": true })
+-  property int cardWidth: Math.min(root.dmenuActive ? Style.space(root.dmenuWidth) : (root.wideMenus[root.activeMenu] === true ? Style.space(520) : Style.space(300)), panel.width - Style.gapsOut * 2)
++  property int cardWidth: Math.min(bottomMenu ? Style.space(560) : root.dmenuActive ? Style.space(root.dmenuWidth) : (root.wideMenus[root.activeMenu] === true ? Style.space(520) : Style.space(300)), panel.width - Style.gapsOut * 2)
+   property int visibleRowsHeight: root.dmenuActive ? dmenuRowListHeight(layoutSerial, filterText) : rowListHeight(layoutSerial, filterText, searchDivider)
 -  property int cardHeight: root.dmenuActive
 +  property int cardHeight: bottomMenu
 +    ? Math.min(contentMargin * 2 + headerHeight + contentSpacing
@@ -60,18 +53,14 @@
 +    : root.dmenuActive
      ? Math.min(contentMargin * 2 + headerHeight + (mode === "input" ? 0 : contentSpacing + visibleRowsHeight), panel.height - Style.gapsOut * 2)
      : Math.min(contentMargin * 2 + headerHeight + contentSpacing + visibleRowsHeight, panel.height - Style.gapsOut * 2)
-
-@@ -515,7 +532,7 @@
-   }
+@@ -559,5 +576,5 @@
 
    function loadProvidersForSearch() {
 -    var active = root.item(root.activeMenu) ? root.activeMenu : "root"
 +    var active = !root.bottomMenu && root.item(root.activeMenu) ? root.activeMenu : "root"
 
      for (var i = 0; i < root.itemOrder.length; i++) {
-       var entry = root.item(root.itemOrder[i])
-@@ -593,6 +610,10 @@
-   }
+@@ -639,4 +656,8 @@
 
    function searchScore(entry, query) {
 +    // An exact command alias beats incidental matches in app descriptions.
@@ -80,31 +69,26 @@
 +      return -1000 + entry.order
      return MenuModel.searchScore(root.items, entry, query)
    }
-
-@@ -720,18 +741,19 @@
-     root.searchDivider = false
+@@ -770,4 +791,5 @@
 
      if (query) {
 +      var searchRoot = root.bottomMenu ? "root" : active
        var currentRows = []
        var drilldownRows = []
-
-       for (var i = 0; i < root.itemOrder.length; i++) {
+@@ -776,10 +798,10 @@
          var entry = root.item(root.itemOrder[i])
          if (!entry || entry.id === "root") continue
 -        if (!root.isDescendantOf(entry.id, active)) continue
 +        if (!root.isDescendantOf(entry.id, searchRoot)) continue
          if (!root.matchesQuery(entry, query)) continue
 
-         var detail = root.parentPathFor(entry.id)
+         var detail = root.isSnapshotRow(entry.id) && entry.description ? entry.description : root.parentPathFor(entry.id)
          var row = root.displayRow(entry, detail, root.searchScore(entry, query))
 -        if (entry.parent === active) currentRows.push(row)
 +        if (entry.parent === searchRoot) currentRows.push(row)
          else drilldownRows.push(row)
        }
-
-@@ -886,8 +908,11 @@
-     }
+@@ -952,6 +974,9 @@
 
      if (!root.rowSelectable(index)) return
 +    root.activateMenuRow(displayModel.get(index), fromPointer)
@@ -115,35 +99,28 @@
 +    if (root.deleteConfirmOpen || row.disabled) return
      if (row.kind === "menu" || row.kind === "link") {
        root.setActiveMenu(row.target || row.itemId, true, fromPointer)
-     } else if (row.kind === "app") {
-@@ -895,7 +920,7 @@
-       var label = row.label
+@@ -961,5 +986,5 @@
        applySerial = requestSerial
        opened = false
 -      filterText = ""
 +      if (!root.bottomMenu) filterText = ""
        if (root.appLibrary) root.appLibrary.launch(appId, label)
      } else {
-       root.applySelected(row.itemId, row.action)
-@@ -940,14 +965,14 @@
-
+@@ -1016,5 +1041,5 @@
      applySerial = requestSerial
      opened = false
 -    filterText = ""
 +    if (!root.bottomMenu) filterText = ""
      root.runAction(action)
    }
-
-   function cancel() {
+@@ -1023,5 +1048,5 @@
      if (root.dmenuActive) root.finishRequest(null)
      opened = false
 -    filterText = ""
 +    if (!root.bottomMenu) filterText = ""
+     altHeld = false
    }
-
-   function openExistingMenu(initialMenu) {
-@@ -956,7 +981,8 @@
-     requestActive = false
+@@ -1034,5 +1059,6 @@
      selectionFile = ""
      doneFile = ""
 -    activeMenu = root.item(initialMenu) ? initialMenu : "root"
@@ -151,9 +128,7 @@
 +      : root.item(initialMenu) ? initialMenu : "root"
      navStack = []
      filterText = ""
-     selectedIndex = 0
-@@ -1272,8 +1298,19 @@
-   }
+@@ -1469,6 +1495,17 @@
    OverlayWindow {
      id: panel
 -    shown: root.opened && root.rowsLoaded
@@ -172,9 +147,7 @@
 +    }
 
      // The card opens centered exactly as always. The first search keystroke
-     // or submenu move freezes the top line where it currently sits — from
-@@ -1283,10 +1320,13 @@
-     // card may grow from there. Closing or changing screens unfreezes both.
+@@ -1480,9 +1517,12 @@
      property int cardTop: -1
      property int maxRowsHeight: -1
 +    readonly property int bottomInset: Math.max(0,
@@ -184,22 +157,20 @@
 +    readonly property int effectiveCardTop: root.bottomMenu ? height - bottomInset - root.cardHeight
 +      : cardTop >= 0 ? cardTop : centeredTop
      function freezeCardTop() {
+-      if (root.mode === "keybindings" && !root.keybindingsLoaded) return
 -      if (shown && cardTop < 0) {
-+      if (!root.bottomMenu && shown && cardTop < 0) {
++    if (root.mode === "keybindings" && !root.keybindingsLoaded) return
++    if (!root.bottomMenu && shown && cardTop < 0) {
          cardTop = effectiveCardTop
          maxRowsHeight = root.visibleRowsHeight
-       }
-@@ -1296,7 +1336,7 @@
-
+@@ -1494,5 +1534,5 @@
      Rectangle {
        anchors.fill: parent
 -      color: root.scrim
 +      color: root.bottomMenu ? "transparent" : root.scrim
      }
 
-     MouseArea {
-@@ -1304,15 +1344,55 @@
-       onClicked: root.cancel()
+@@ -1502,13 +1542,53 @@
      }
 
 +    Item {
@@ -256,17 +227,13 @@
 +      borderSpec: root.bottomMenu ? Border.none() : root.borderSpec
        padding: root.contentMargin
 
-       MouseArea { anchors.fill: parent; onClicked: {} }
-@@ -1336,6 +1416,7 @@
-             event.accepted = true
+@@ -1548,4 +1628,5 @@
            } else if (event.key === Qt.Key_Escape) {
              if (root.filterText) root.setFilter("")
 +            else if (root.bottomMenu && root.navStack.length > 0) root.goBack()
              else root.cancel()
              event.accepted = true
-           } else if (Util.editsFilter(event, root.filterText)) {
-@@ -1398,19 +1479,29 @@
-           width: parent.width
+@@ -1610,9 +1691,17 @@
            height: root.headerHeight
            radius: root.cornerRadius
 -          color: "transparent"
@@ -280,15 +247,25 @@
 +            source: Quickshell.iconPath("edit-find-symbolic", "edit-find")
 +          }
 
+           PanelActionButton {
+-            id: backButton
+-            visible: root.activeMenu !== "root"
++            id: stockBackButton
++            visible: !root.bottomMenu && root.activeMenu !== "root"
+             enabled: !root.deleteConfirmOpen
+             anchors.left: parent.left
+@@ -1629,7 +1718,8 @@
            FilterInput {
              id: filterInput
-             anchors.left: parent.left
+-            anchors.left: backButton.visible ? backButton.right : parent.left
+-            anchors.leftMargin: backButton.visible ? Style.spacing.sm : 0
++            anchors.left: stockBackButton.visible ? stockBackButton.right : parent.left
++            anchors.leftMargin: root.bottomMenu ? 35 : stockBackButton.visible ? Style.spacing.sm : 0
              anchors.right: parent.right
-+            anchors.leftMargin: root.bottomMenu ? 35 : 0
 +            anchors.rightMargin: root.bottomMenu ? (clearSearch.visible ? 36 : 10) : 0
              anchors.verticalCenter: parent.verticalCenter
              keyHandler: keyCatcher
-             // Input-method commits bypass key handling, so the dialog has to refuse them here.
+@@ -1637,6 +1727,6 @@
              readOnly: root.deleteConfirmOpen
              color: root.foreground
 -            font.family: root.fontFamily
@@ -297,9 +274,7 @@
 +            font.pixelSize: root.bottomMenu ? Style.font.body : Style.font.heading
              onTextChanged: if (text !== root.filterText) root.setFilter(text)
            }
-
-@@ -1419,23 +1510,149 @@
-             anchors.fill: filterInput
+@@ -1647,21 +1737,147 @@
              verticalAlignment: Text.AlignVCenter
              visible: !root.filterText && !filterInput.preeditText
 -            text: root.dmenuActive ? (root.dmenuPrompt + "…") : ((root.item(root.activeMenu) ? (root.item(root.activeMenu).title || root.item(root.activeMenu).label) : "Go") + "…")
@@ -451,21 +426,17 @@
 +            anchors.topMargin: root.bottomMenu ? menuTitle.height : 0
              model: displayModel
              clip: true
-             spacing: root.rowSpacing
-@@ -1519,8 +1736,8 @@
-                 text: row.icon
+@@ -1746,6 +1962,6 @@
                  color: row.hasCursor ? root.selectedText : root.foreground
-                 font.family: row.iconFont.length > 0 ? row.iconFont : root.fontFamily
+                 font.family: glyphFont.length > 0 ? glyphFont : root.fontFamily
 -                font.pixelSize: Style.font.iconLarge
 -                width: Style.space(36)
-+                  font.pixelSize: root.bottomMenu ? Style.font.body : Style.font.iconLarge
-+                  width: root.bottomMenu ? 22 : Style.space(36)
++                font.pixelSize: root.bottomMenu ? Style.font.body : Style.font.iconLarge
++                width: root.bottomMenu ? 22 : Style.space(36)
                  horizontalAlignment: Text.AlignHCenter
                  verticalAlignment: Text.AlignVCenter
-                 anchors.left: parent.left
-@@ -1560,9 +1777,9 @@
-                   width: parent.width
-                   text: row.label
+@@ -1801,7 +2017,7 @@
+                   text: row.altVariant ? root.labelFor(row.altVariant) : row.label
                    color: row.hasCursor ? root.selectedText : root.foreground
 -                  font.family: root.fontFamily
 -                  font.pixelSize: Style.font.heading
@@ -475,9 +446,7 @@
 +                  font.weight: root.bottomMenu ? Font.Normal : Font.Medium
                    elide: Text.ElideRight
                  }
-
-@@ -1640,9 +1857,9 @@
-           // animating on a clock, so a programmatic jump — wrapping from the
+@@ -1896,7 +2112,7 @@
            // last row back to the first — lands with the fade already applied.
            Rectangle {
 -            anchors.left: parent.left
@@ -488,9 +457,7 @@
 +            anchors.top: resultList.top
              height: Math.min(Style.space(28), parent.height / 2)
              visible: opacity > 0
-             opacity: resultList.contentHeight > resultList.height
-@@ -1655,9 +1872,9 @@
-           }
+@@ -1911,7 +2127,7 @@
 
            Rectangle {
 -            anchors.left: parent.left
@@ -501,14 +468,10 @@
 +            anchors.bottom: resultList.bottom
              height: Math.min(Style.space(28), parent.height / 2)
              visible: opacity > 0
-             opacity: resultList.contentHeight > resultList.height
-@@ -1670,8 +1887,8 @@
-           }
+@@ -1926,5 +2142,5 @@
 
            Column {
 -            anchors.centerIn: parent
 +            anchors.centerIn: resultList
              spacing: Style.space(8)
-             visible: displayModel.count === 0 && root.mode !== "input"
-
-             Text {
+             visible: displayModel.count === 0 && root.mode !== "input" && !(root.mode === "keybindings" && keybindingsProc.running && !root.keybindingsLoaded)

@@ -111,8 +111,8 @@ def add_bridge(source: str) -> str:
 
     for existing, replacement in [
         (
-            "    var muted = Delivery.quietReason(row, doNotDisturb)\n",
-            '    var muted = linearCarbonSelected && doNotDisturb ? "silenced" : Delivery.quietReason(row, doNotDisturb)\n',
+            "    var muted = Delivery.quietReason(row, doNotDisturb, fullscreenOn(targetDisplayName))\n",
+            '    var muted = linearCarbonSelected && doNotDisturb ? "silenced" : Delivery.quietReason(row, doNotDisturb, fullscreenOn(targetDisplayName))\n',
         ),
         (
             '    if (key.indexOf("placeholder") !== 0) storeClose(key, reason)\n',

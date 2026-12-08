@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+check_only=false
+if [[ ${1:-} == --check && $# == 1 ]]; then
+    check_only=true
+elif [[ $# != 0 ]]; then
+    echo "Usage: $0 [--check]" >&2
+    exit 2
+fi
+
 source_dir="${OMARCHY_PATH:-/usr/share/omarchy}/shell/plugins/notifications"
 integration_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 plugin_id="${USER:-$(id -un)}.notifications"
@@ -16,6 +24,18 @@ fingerprint() (
 )
 
 python3 "$integration_dir/notification-service-bridge.py" "$source_dir/Service.qml" > "$stage/Service.qml"
+
+if $check_only; then
+    cp -aL "$source_dir/." "$stage/notifications/"
+    jq --arg id "$plugin_id" '.id = $id | .omarchy.clonedFrom = "omarchy.notifications"' "$source_dir/manifest.json" > "$stage/notifications/manifest.json"
+    install -m 644 "$stage/Service.qml" "$stage/notifications/Service.qml"
+    omarchy plugin validate "$stage/notifications"
+    echo "Carbon notification bridge is compatible with the installed Omarchy service."
+    if [[ -e "$clone" || -L "$clone" ]] && { [[ ! -f "$marker" ]] || ! fingerprint "$clone" | cmp -s - "$marker"; }; then
+        echo "The installed notification clone has local changes; reconcile them before updating." >&2
+    fi
+    exit 0
+fi
 
 if [[ -e "$clone" || -L "$clone" ]]; then
     if [[ ! -f "$marker" ]] || ! fingerprint "$clone" | cmp -s - "$marker"; then

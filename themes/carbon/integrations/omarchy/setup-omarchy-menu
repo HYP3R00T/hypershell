@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+check_only=false
+if [[ ${1:-} == --check && $# == 1 ]]; then
+  check_only=true
+elif [[ $# != 0 ]]; then
+  echo "Usage: $0 [--check]" >&2
+  exit 2
+fi
+
 source_dir="${OMARCHY_PATH:-/usr/share/omarchy}/shell/plugins/menu"
 integration_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 plugin_id="${USER:-$(id -un)}.menu"
@@ -18,6 +26,16 @@ fingerprint() (
 cp -aL "$source_dir" "$stage/menu"
 patch --batch --forward --fuzz=0 -d "$stage/menu" -p1 <"$integration_dir/omarchy-menu.patch"
 cp "$integration_dir/../../shell/PanelReveal.qml" "$stage/menu/"
+
+if $check_only; then
+  jq --arg id "$plugin_id" '.id = $id | .omarchy.clonedFrom = "omarchy.menu"' "$source_dir/manifest.json" > "$stage/menu/manifest.json"
+  omarchy plugin validate "$stage/menu"
+  echo "Carbon menu is compatible with the installed Omarchy menu."
+  if [[ -e "$clone" || -L "$clone" ]] && { [[ ! -f "$marker" ]] || ! fingerprint "$clone" | cmp -s - "$marker"; }; then
+    echo "The installed menu clone has local changes; reconcile them before updating." >&2
+  fi
+  exit 0
+fi
 
 if [[ -e "$clone" || -L "$clone" ]]; then
   if [[ ! -f "$marker" ]] || ! fingerprint "$clone" | cmp -s - "$marker"; then

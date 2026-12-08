@@ -1,6 +1,6 @@
 --- a/Dock.qml
 +++ b/Dock.qml
-@@ -14,9 +14,12 @@
+@@ -16,12 +16,17 @@
    property var shell: null
    property var manifest: null
 
@@ -15,10 +15,15 @@
 +  readonly property var defaultDockConfig: defaultsConfig.dock
    readonly property string position: DockModel.normalizePosition(dockConfig.position)
    readonly property bool vertical: DockModel.isVertical(position)
-   readonly property bool autohide: dockConfig.autohide === true
-@@ -31,6 +34,36 @@
-   property var pendingPins: null
-   onDockConfigChanged: pendingPins = null
+   readonly property string visibility: DockModel.normalizeVisibility(dockConfig.visibility, dockConfig.autohide)
++  // Compatibility for a preserved DockWindow from the earlier clone.
++  readonly property bool autohide: visibility === "hidden"
+   // Auto unless set to glassy or none, or turned on or off as the
+   // backdrop it used to be.
+   readonly property string background: dockConfig.background || (dockConfig.backdrop === false ? "none" : dockConfig.backdrop === true ? "glassy" : "auto")
+@@ -53,6 +58,36 @@
+     pendingPins = null
+   }
 
 +  Loader {
 +    id: nativeLibrary
@@ -55,16 +60,16 @@
    readonly property var terminalEntries: {
 --- a/AppGrid.qml
 +++ b/AppGrid.qml
-@@ -1,6 +1,8 @@
+@@ -1,5 +1,8 @@
  import QtQuick
 +import QtQuick.Controls.Basic as Controls
- import Quickshell
++import Quickshell
  import Quickshell.Wayland
 +import Quickshell.Widgets
  import qs.Commons
  import qs.Commons as Commons
  import qs.Ui
-@@ -29,30 +31,54 @@
+@@ -28,31 +31,55 @@
    property int selectedIndex: 0
    property var apps: []
 
@@ -79,16 +84,17 @@
 +    Number(panel.targetMonitor?.lastIpcObject?.reserved?.[3] || 0) - frameOverlap)
 +  readonly property int iconSize: Math.round((bottomSearch ? 28 : 56) * Style.fontScale)
    readonly property int labelHeight: Math.ceil(labelMetrics.height) * 2
+   readonly property int versionHeight: Math.ceil(versionMetrics.height)
    readonly property int cellGutter: Style.spacing.sm
 -  readonly property int cellPadding: Style.spacing.lg
 -  readonly property int cellWidth: Math.round(iconSize * 2.2)
--  readonly property int cellHeight: cellPadding * 2 + iconSize + Style.spacing.md + labelHeight
+-  readonly property int cellHeight: cellPadding * 2 + iconSize + Style.spacing.md + labelHeight + Style.spacing.xs + versionHeight
 +  readonly property int cellPadding: bottomSearch ? 7 : Style.spacing.lg
 +  readonly property int cellWidth: bottomSearch
 +    ? Math.max(1, Math.floor((cardWidth - inset * 2) / columns))
 +    : Math.round(iconSize * 2.2)
-+  readonly property int cellHeight: cellPadding * 2 + iconSize + labelGap + labelHeight
 +  readonly property int labelGap: bottomSearch ? 5 : Style.spacing.md
++  readonly property int cellHeight: cellPadding * 2 + iconSize + labelGap + labelHeight + Style.spacing.xs + versionHeight
    readonly property int maxColumns: 7
    readonly property int visibleRows: 4
    readonly property int borderWidth: Math.max(1, Style.space(2))
@@ -128,10 +134,10 @@
    function open() {
      root.selectedIndex = 0
 +    root.showAll = false
-     if (root.appLibrary) root.appLibrary.refreshIcons()
-     // The cells from last time are reused when nothing changed, so the grid
-     // opens with its icons already drawn.
-@@ -63,7 +89,7 @@
+     if (root.appLibrary) {
+       root.appLibrary.refreshIcons()
+       root.appLibrary.refreshVersions()
+@@ -66,7 +93,7 @@
        grid.positionViewAtBeginning()
      }
      root.opened = true
@@ -140,7 +146,7 @@
    }
 
    function close() {
-@@ -100,7 +126,7 @@
+@@ -103,7 +130,7 @@
 
    function cancelUninstall() {
      root.uninstallEntry = null
@@ -149,7 +155,7 @@
    }
 
    function confirmUninstall() {
-@@ -136,13 +162,15 @@
+@@ -149,13 +176,15 @@
 
    function select(delta) {
      if (root.apps.length === 0) return
@@ -167,7 +173,7 @@
      root.close()
      if (root.dock) root.dock.launchEntry(entry)
      else root.appLibrary.launch(entry.id, root.appLibrary.entryName(entry))
-@@ -168,12 +196,24 @@
+@@ -190,12 +219,24 @@
 
    OverlayWindow {
      id: panel
@@ -195,7 +201,7 @@
 
        Behavior on opacity {
          id: scrimFade
-@@ -190,16 +230,70 @@
+@@ -212,16 +253,70 @@
        }
      }
 
@@ -269,7 +275,7 @@
 
        Behavior on opacity {
          id: cardFade
-@@ -237,16 +331,18 @@
+@@ -259,16 +354,18 @@
          focus: true
 
          Keys.priority: Keys.BeforeItem
@@ -290,7 +296,7 @@
              else root.close()
            } else if (Util.editsFilter(event, root.filterText)) {
              root.setFilter(Util.editedFilter(event, root.filterText))
-@@ -269,23 +365,25 @@
+@@ -291,23 +388,25 @@
          }
        }
 
@@ -323,7 +329,7 @@
              anchors.left: parent.left
              anchors.right: parent.right
              anchors.leftMargin: Style.spacing.controlPaddingX
-@@ -299,11 +397,110 @@
+@@ -321,11 +420,110 @@
              font.pixelSize: Style.font.heading
              elide: Text.ElideRight
            }
@@ -436,7 +442,7 @@
 
            GridView {
              id: grid
-@@ -333,7 +530,8 @@
+@@ -366,7 +564,8 @@
                  y: root.cellPadding
                  width: root.iconSize
                  height: root.iconSize
@@ -446,7 +452,7 @@
                  source: root.appLibrary ? root.appLibrary.iconSource(cell.modelData.icon) : ""
                  fillMode: Image.PreserveAspectFit
                  // Loaded with the cell, from Qt's image cache after the first
-@@ -343,25 +541,29 @@
+@@ -376,25 +575,29 @@
                  mipmap: true
                }
 
@@ -484,12 +490,12 @@
                  font.pixelSize: Style.font.body
                  horizontalAlignment: Text.AlignHCenter
                  verticalAlignment: Text.AlignTop
-@@ -377,12 +579,13 @@
+@@ -427,12 +630,13 @@
                  acceptedButtons: Qt.LeftButton | Qt.RightButton
                  // The grid would otherwise take a dragging press for a scroll.
                  preventStealing: true
--                onContainsMouseChanged: if (containsMouse && !root.dragging) root.selectedIndex = cell.index
-+                onContainsMouseChanged: if (!root.bottomSearch && containsMouse && !root.dragging) root.selectedIndex = cell.index
+-                onContainsMouseChanged: if (containsMouse && !root.dragging && !root.menuEntry) root.selectedIndex = cell.index
++                onContainsMouseChanged: if (!root.bottomSearch && containsMouse && !root.dragging && !root.menuEntry) root.selectedIndex = cell.index
                  onPressed: function(event) {
                    cell.moved = false
                    cell.pressPoint = Qt.point(event.x, event.y)
@@ -499,7 +505,7 @@
                    if (!(pressedButtons & Qt.LeftButton)) return
                    if (!cell.moved && Math.hypot(event.x - cell.pressPoint.x, event.y - cell.pressPoint.y) > Style.space(4)) cell.moved = true
                    if (cell.moved) root.dragTo(cell.modelData, cell.mapToItem(panel.contentItem, event.x, event.y))
-@@ -407,6 +610,7 @@
+@@ -461,6 +665,7 @@
            Text {
              anchors.centerIn: parent
              visible: root.apps.length === 0
@@ -507,7 +513,7 @@
              textFormat: Text.PlainText
              text: Commons.I18n.t("dock.noAppsMatch").arg(root.filterText)
              color: Commons.Color.menu.text
-@@ -424,7 +628,8 @@
+@@ -478,7 +683,8 @@
        y: root.dragPoint.y - height / 2
        width: root.iconSize
        height: root.iconSize
@@ -517,7 +523,7 @@
        source: root.dragEntry && root.appLibrary ? root.appLibrary.iconSource(root.dragEntry.icon) : ""
        fillMode: Image.PreserveAspectFit
        smooth: true
-@@ -446,7 +651,7 @@
+@@ -501,7 +707,7 @@
          ? Math.max(Style.gapsOut, root.menuPoint.x - width)
          : Math.min(root.menuPoint.x, panel.width - width - Style.gapsOut)
        y: Math.min(root.menuPoint.y, panel.height - height - Style.gapsOut)

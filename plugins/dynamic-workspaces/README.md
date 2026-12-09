@@ -24,6 +24,6 @@ Bind the desired actions using `o.step_dynamic_workspace`, `o.focus_dynamic_work
 
 ## Verify
 
-Check the widget and shortcuts on each monitor: focus occupied and empty workspaces, move a window with and without following, cycle layouts, and click the active widget to cycle the layout. Exercise named overflow workspaces, monitor disconnect and reconnect, and Carbon's indicators when applicable. The Carbon dock integration reads named-workspace layout modes from this backend. Those modes are stored in memory, so Hyprland reloads reset them.
+Check the widget and shortcuts on each monitor: focus occupied and empty workspaces, move a window with and without following, cycle layouts, and click the active widget to cycle the layout. Exercise named overflow workspaces, monitor disconnect and reconnect, and Carbon's indicators when applicable. The Carbon dock integration reads named-workspace layout modes from this backend. Named modes survive Hyprland configuration reloads for the current desktop session.
 
 Run the backend regression checks from the repository root with `lua plugins/dynamic-workspaces/tests/backend.lua`.

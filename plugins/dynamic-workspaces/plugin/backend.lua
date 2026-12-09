@@ -218,7 +218,60 @@ function o.move_dynamic_workspace_index(index, follow)
   return move
 end
 
-local named_modes = {}
+-- Hyprland reloads its Lua configuration on a theme change. Keep named modes
+-- in the compositor's private runtime directory so they survive reloads but
+-- do not leak into another session or change Omarchy's numbered layouts.
+local runtime_dir = os.getenv("XDG_RUNTIME_DIR")
+local instance = os.getenv("HYPRLAND_INSTANCE_SIGNATURE")
+local named_state = runtime_dir and instance and instance:match("^[%w_.-]+$")
+  and (runtime_dir .. "/hypr/" .. instance .. "/hypershell-named-layouts") or nil
+
+local function encode_name(name)
+  return (name:gsub(".", function(char) return string.format("%02x", string.byte(char)) end))
+end
+
+local function read_named_modes()
+  local modes = {}
+  local file = named_state and io.open(named_state, "r")
+  if not file then return modes end
+  for line in file:lines() do
+    local encoded, mode = line:match("^(%x+)\t([a-z]+)$")
+    if encoded and #encoded % 2 == 0 and (mode == "dwindle" or mode == "scrolling" or mode == "floating") then
+      local name = encoded:gsub("(%x%x)", function(byte) return string.char(tonumber(byte, 16)) end)
+      modes[name] = mode
+    end
+  end
+  file:close()
+  return modes
+end
+
+local named_modes = read_named_modes()
+
+local function save_named_modes()
+  if not named_state then return end
+  local file, err = io.open(named_state .. ".tmp", "w")
+  if not file then print("Dynamic Workspaces: cannot save named layouts: " .. tostring(err)); return end
+  for name, mode in pairs(named_modes) do
+    local written, write_err = file:write(encode_name(name), "\t", mode, "\n")
+    if not written then
+      file:close()
+      os.remove(named_state .. ".tmp")
+      print("Dynamic Workspaces: cannot save named layouts: " .. tostring(write_err))
+      return
+    end
+  end
+  local ok, close_err = file:close()
+  if not ok then
+    os.remove(named_state .. ".tmp")
+    print("Dynamic Workspaces: cannot save named layouts: " .. tostring(close_err))
+    return
+  end
+  local renamed, rename_err = os.rename(named_state .. ".tmp", named_state)
+  if not renamed then
+    os.remove(named_state .. ".tmp")
+    print("Dynamic Workspaces: cannot save named layouts: " .. tostring(rename_err))
+  end
+end
 local named_watching = false
 local named_cascade = 0
 local FLOATED_TAG = "omarchy-mode-floated"
@@ -362,6 +415,7 @@ function o.cycle_workspace_layout(back)
     local current = named_modes[workspace.name] or workspace.tiled_layout or "dwindle"
     local next_mode = next_named_mode(current, back)
     named_modes[workspace.name] = next_mode
+    save_named_modes()
 
     local windows = hl.get_workspace_windows("name:" .. workspace.name)
     local i18n_key
@@ -383,4 +437,23 @@ function o.cycle_workspace_layout(back)
   end
   o.bind_expressions[cycle] = string.format("o.cycle_workspace_layout(%s)", tostring(back == true))
   return cycle
+end
+
+if next(named_modes) then
+  ensure_named_watch()
+  -- Wait for Hyprland to finish loading its configuration before restoring
+  -- the workspace rules and arranging windows that remain on those workspaces.
+  hl.timer(function()
+    for _, workspace in ipairs(hl.get_workspaces()) do
+      local mode = named_modes[workspace.name]
+      if mode and not workspace.special and not (workspace.id and workspace.id >= 1) then
+        if mode == "floating" then
+          float_named_windows(hl.get_workspace_windows("name:" .. workspace.name))
+        else
+          hl.workspace_rule({ workspace = "name:" .. workspace.name, layout = mode })
+        end
+      end
+    end
+    hl.exec_cmd("omarchy-shell -q omarchy.workspaces refresh; omarchy-shell -q omarchy.dock refresh")
+  end, { type = "oneshot", timeout = 1 })
 end

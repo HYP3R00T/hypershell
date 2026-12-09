@@ -52,6 +52,16 @@ FocusScope {
             ? left.find(entry => entry && ["hyperoot.workspaces", "omarchy.workspaces"].includes(entry.id)) || ({})
             : ({});
     }
+    readonly property var indicatorWidgetSlot: {
+        const layout = barAdapter?.layoutConfig || ({});
+        for (const region of ["left", "centerBegin", "center", "centerEnd", "right"]) {
+            const entries = layout[region];
+            if (!Array.isArray(entries)) continue;
+            const index = entries.findIndex(entry => entry && entry.id === "omarchy.indicators");
+            if (index >= 0) return { entry: entries[index], region: region, index: index };
+        }
+        return { entry: ({}), region: "right", index: 0 };
+    }
     readonly property var notchWidgetEntries: {
         const layout = barAdapter?.layoutConfig;
         if (!layout) return [];
@@ -62,7 +72,7 @@ FocusScope {
             for (let i = 0; i < list.length; i++) {
                 const entry = list[i];
                 if (!entry || !entry.id) continue;
-                if (entry.id === "omarchy.workspaces" || entry.id === "omarchy.tray" || entry.id === "omarchy.menu") continue;
+                if (entry.id === "omarchy.workspaces" || entry.id === "omarchy.tray" || entry.id === "omarchy.menu" || entry.id === "omarchy.indicators") continue;
                 if (configuredWidgetIds && configuredWidgetIds.length > 0 && configuredWidgetIds.indexOf(entry.id) === -1) continue;
                 seen[entry.id] = true;
                 out.push({ region: regionName, orderIndex: i, entry: entry });
@@ -75,7 +85,7 @@ FocusScope {
         if (configuredWidgetIds && configuredWidgetIds.length > 0) {
             for (let i = 0; i < configuredWidgetIds.length; i++) {
                 const id = String(configuredWidgetIds[i] || "");
-                if (!id || seen[id]) continue;
+                if (!id || id === "omarchy.indicators" || seen[id]) continue;
                 out.push({ region: "right", orderIndex: 100 + i, entry: { id: id } });
             }
         }
@@ -445,6 +455,7 @@ FocusScope {
             focus: true
             themePalette: island.themePalette
             barAdapter: island.barAdapter
+            indicatorSlot: island.indicatorWidgetSlot
             anchors.top: parent.top
             anchors.topMargin: island.controlsTopInset
             anchors.left: parent.left

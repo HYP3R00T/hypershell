@@ -67,6 +67,9 @@ supplies a dynamic workspace model, Carbon uses it automatically.
 When the bar's left section includes Dynamic Workspaces or Omarchy's workspace
 widget, Carbon shows it in the top panel in place of the workspace marks. Click
 the active Dynamic Workspaces indicator to cycle its layout.
+When Omarchy's Indicators widget is configured on the bar, Carbon places it in
+the expanded top panel as equally spaced buttons that fill the row. Its
+available inactive indicators stay visible there.
 
 `shell/CarbonShell.qml` composes the desktop frame, panels, and notification corner.
 Use QML anchors to place a surface at the left, center, or right of any row.

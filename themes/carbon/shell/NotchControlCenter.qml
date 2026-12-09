@@ -6,7 +6,7 @@ import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
-import Quickshell.Services.Pipewire
+import qs.Commons as Commons
 
 // Redesigned expanded Top Notch control center:
 // Top row of true ON/OFF Quick Toggles + Carbon left side-navigation that
@@ -17,12 +17,11 @@ FocusScope {
     required property bool active
     required property CarbonPalette themePalette
     property OmarchyBarAdapter barAdapter: null
+    property var indicatorSlot: ({ entry: ({}), region: "right", index: 0 })
     signal dismissRequested()
 
     readonly property bool useOmarchyPanels: !!(barAdapter && barAdapter.barWidgetRegistry
         && Object.keys(barAdapter.barWidgetRegistry.widgets || {}).length > 0)
-    readonly property PwNode sink: Pipewire.defaultAudioSink
-    readonly property bool audioMuted: !!(sink && sink.audio && sink.audio.muted)
 
     property bool nightLight: false
     property bool stayAwake: false
@@ -31,6 +30,8 @@ FocusScope {
     property var openPanelItem: null
     property var currentPanelItem: null
     property var currentKeyboardPanel: null
+    property var indicatorTooltipTarget: null
+    property string indicatorTooltipText: ""
 
     readonly property var allSections: [
         { key: "omarchy.agents", label: "Agents", icon: "bot", glyph: "" },
@@ -76,15 +77,12 @@ FocusScope {
 
     implicitHeight: togglesRow.implicitHeight + 10 + panelBodyHeight
 
-    PwObjectTracker {
-        objects: center.sink ? [center.sink] : []
-    }
-
     onActiveChanged: {
         if (active) {
             refresh();
             syncHostedPanel();
         } else {
+            indicatorTooltipTarget = null;
             closeHostedPanel();
         }
         if (barAdapter) {
@@ -180,6 +178,17 @@ FocusScope {
     Connections {
         target: center.barAdapter
         function onShuttingDown() { center.closeHostedPanel(); }
+        function onTooltipRequested(target, text) {
+            let item = target;
+            while (item && item !== indicatorTiles) item = item.parent;
+            if (item !== indicatorTiles) return;
+            center.indicatorTooltipTarget = target;
+            center.indicatorTooltipText = text;
+        }
+        function onTooltipHidden(target) {
+            if (center.indicatorTooltipTarget === target)
+                center.indicatorTooltipTarget = null;
+        }
         function onSlotUpdated(slot) {
             if (center.active && slot && slot.moduleName === center.selectedModule
                 && slot.activeItem !== center.currentPanelItem)
@@ -283,7 +292,80 @@ FocusScope {
         anchors.right: parent.right
         spacing: 6
 
+        RowLayout {
+            id: indicatorTiles
+            visible: !!center.indicatorSlot.entry?.id
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            implicitHeight: 56
+            spacing: 6
+
+            // Keep Omarchy's widget as the shared service and refresh host, but
+            // load its individual indicators into Carbon's equal-width tiles.
+            readonly property var entries: {
+                const widget = indicatorWidget.activeItem;
+                if (!widget) return [];
+                return widget.indicatorEntriesFromSettings(center.indicatorSlot.entry || {});
+            }
+
+            Repeater {
+                model: indicatorTiles.entries
+                delegate: Rectangle {
+                    id: indicatorTile
+                    required property var modelData
+                    readonly property string indicatorId: indicatorWidget.activeItem
+                        ? indicatorWidget.activeItem.entryId(modelData) : ""
+                    readonly property bool active: !!indicatorSource.item && indicatorSource.item.active === true
+                    visible: !!indicatorSource.item && (active || indicatorSource.item.revealWhenInactive)
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    Layout.minimumWidth: 0
+                    Layout.preferredHeight: 46
+                    radius: 8
+                    color: active ? center.themePalette.hover : center.themePalette.tile
+                    border.width: 1
+                    border.color: active ? center.themePalette.accent : center.themePalette.track
+
+                    Loader {
+                        id: indicatorSource
+                        anchors.fill: parent
+                        readonly property var indicatorHost: indicatorWidget.activeItem
+                        source: indicatorHost && indicatorWidget.registryMetadata?.sourceDir
+                            && /^[A-Za-z0-9_-]+$/.test(indicatorTile.indicatorId)
+                            ? "file://" + indicatorWidget.registryMetadata.sourceDir + "/../indicators/" + indicatorTile.indicatorId + ".qml"
+                            : ""
+                        onLoaded: injectProps()
+                        onIndicatorHostChanged: injectProps()
+
+                        function injectProps() {
+                            const target = item;
+                            const host = indicatorHost;
+                            if (!target || !host) return;
+                            if ("bar" in target) target.bar = indicatorWidget.barApi;
+                            if ("moduleName" in target) target.moduleName = indicatorTile.indicatorId;
+                            if ("settings" in target) target.settings = host.entrySettings(indicatorTile.modelData);
+                            if ("indicatorBlock" in target) target.indicatorBlock = "single";
+                            if ("indicatorHost" in target) target.indicatorHost = host;
+                        }
+                    }
+                }
+            }
+        }
+
+        OmarchyWidgetHost {
+            id: indicatorWidget
+            adapter: center.barAdapter
+            entry: Object.assign({}, center.indicatorSlot.entry, { alwaysShow: true, items: [""] })
+            region: center.indicatorSlot.region
+            orderIndex: center.indicatorSlot.index
+            fixedEdge: "start"
+            visible: false
+            Layout.preferredWidth: 0
+            Layout.preferredHeight: 0
+        }
+
         QuickToggle {
+            visible: !center.indicatorSlot.entry?.id
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             Layout.minimumWidth: 0
@@ -294,6 +376,7 @@ FocusScope {
         }
 
         QuickToggle {
+            visible: !center.indicatorSlot.entry?.id
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             Layout.minimumWidth: 0
@@ -304,16 +387,7 @@ FocusScope {
         }
 
         QuickToggle {
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            Layout.minimumWidth: 0
-            iconGlyph: center.audioMuted ? "󰖁" : "󰕾"
-            labelText: "Mute"
-            checkedState: center.audioMuted
-            onClicked: center.runCmd(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
-        }
-
-        QuickToggle {
+            visible: !center.indicatorSlot.entry?.id
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             Layout.minimumWidth: 0
@@ -321,6 +395,33 @@ FocusScope {
             labelText: "DND"
             checkedState: center.doNotDisturb
             onClicked: center.runCmd(["omarchy-shell", "notifications", "toggleDnd"])
+        }
+    }
+
+    Rectangle {
+        id: indicatorTooltip
+        z: 10
+        visible: center.active && !!center.indicatorTooltipTarget && center.indicatorTooltipText !== ""
+        readonly property point targetPosition: visible
+            ? center.indicatorTooltipTarget.mapToItem(center, center.indicatorTooltipTarget.width / 2, 0)
+            : Qt.point(0, 0)
+        x: Math.max(0, Math.min(center.width - width, targetPosition.x - width / 2))
+        y: togglesRow.y + togglesRow.height + 4
+        width: tooltipLabel.implicitWidth + 16
+        height: tooltipLabel.implicitHeight + 10
+        radius: 6
+        color: center.themePalette.tile
+        border.width: 1
+        border.color: center.themePalette.track
+
+        Controls.Label {
+            id: tooltipLabel
+            anchors.centerIn: parent
+            text: center.indicatorTooltipText
+            textFormat: Text.PlainText
+            color: center.themePalette.ink
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 11
         }
     }
 

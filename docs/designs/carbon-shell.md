@@ -15,7 +15,7 @@ Carbon is an Omarchy theme with an optional Quickshell desktop. Carbon draws the
 
 ### Top panel and quick controls
 
-- The top panel handles placement, gapless hover reveal, and workspace data. Its content draws the clock, workspace marks, layout, battery, and expanding controls. [TopPanel.qml](../../themes/carbon/shell/TopPanel.qml) · [TopPanelContent.qml](../../themes/carbon/shell/TopPanelContent.qml)
+- The top panel handles placement, gapless hover reveal, and workspace data. Its content draws the clock, workspace marks, layout, battery, and expanding controls. The expanded controls host Omarchy's configured Indicators widget. [TopPanel.qml](../../themes/carbon/shell/TopPanel.qml) · [TopPanelContent.qml](../../themes/carbon/shell/TopPanelContent.qml) · [NotchControlCenter.qml](../../themes/carbon/shell/NotchControlCenter.qml)
 - The controls cover audio, displays, power, Ethernet, agents, and weather. The Python helper reads palette and agent data, fetches weather, and handles the Quake console tint. [SystemControls.qml](../../themes/carbon/shell/SystemControls.qml) · [notch-data.py](../../themes/carbon/shell/notch-data.py)
 
 ### Dock and calendar

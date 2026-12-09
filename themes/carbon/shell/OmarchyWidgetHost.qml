@@ -30,10 +30,11 @@ Item {
         return widgets && widgets[moduleName] ? widgets[moduleName].metadata : null;
     }
     readonly property bool needsFallback: !registryComponent && registryMetadata
-        && registryMetadata.firstParty && adapter.isNotchHosted(moduleName)
+        && registryMetadata.firstParty && (adapter.isNotchHosted(moduleName) || moduleName === "omarchy.indicators")
         && !!registryMetadata.sourceDir
     property var fallbackManifestEntry: null
     readonly property var activeItem: registryComponent ? widgetLoader.item : fallbackLoader.item
+    readonly property var barApi: barFacade
     readonly property bool widgetReady: !!activeItem && activeItem.visible && (activeItem.implicitWidth > 0 || activeItem.width > 0)
 
     visible: true
@@ -134,7 +135,8 @@ Item {
     // bundled copy; prefer Omarchy's registry as soon as it supplies one.
     FileView {
         id: fallbackManifest
-        path: host.needsFallback ? host.registryMetadata.sourceDir + "/manifest.json" : ""
+        path: host.needsFallback ? host.registryMetadata.sourceDir
+            + (host.moduleName === "omarchy.indicators" ? "/Indicators.manifest.json" : "/manifest.json") : ""
         onLoaded: {
             try {
                 const manifest = JSON.parse(text());

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import ".."
 import QtQuick.Controls.Basic as Controls
 import QtQuick.Effects
 import QtQuick.Layouts
@@ -472,7 +473,7 @@ FocusScope {
                                 anchors.centerIn: parent
                                 width: 16
                                 height: 16
-                                source: tab.modelData.icon ? Qt.resolvedUrl("icons/" + tab.modelData.icon + ".svg") : ""
+                                source: tab.modelData.icon ? Qt.resolvedUrl("../icons/" + tab.modelData.icon + ".svg") : ""
                                 layer.enabled: true
                                 layer.effect: MultiEffect {
                                     autoPaddingEnabled: false

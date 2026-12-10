@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import ".."
 import QtQuick.Controls.Basic as Controls
 import QtQuick.Effects
 import QtQuick.Layouts
@@ -47,7 +48,7 @@ Item {
     property var weather: ({})
     property bool weatherFailed: false
     property double weatherTime: 0
-    readonly property string helper: decodeURIComponent(Qt.resolvedUrl("notch-data.py").toString().replace(/^file:\/\//, ""))
+    readonly property string helper: decodeURIComponent(Qt.resolvedUrl("../notch-data.py").toString().replace(/^file:\/\//, ""))
     readonly property string configPath: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/omarchy/shell.json"
 
     readonly property var sections: [
@@ -372,7 +373,7 @@ Item {
                             anchors.alignWhenCentered: true
                             width: 17
                             height: width
-                            source: Qt.resolvedUrl("icons/" + tab.modelData.icon + ".svg")
+                            source: Qt.resolvedUrl("../icons/" + tab.modelData.icon + ".svg")
                             layer.enabled: true
                             layer.effect: MultiEffect {
                                 autoPaddingEnabled: false

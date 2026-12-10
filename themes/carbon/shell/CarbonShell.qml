@@ -1,4 +1,6 @@
 import QtQuick
+import "top-panel" as TopPanelComponents
+import "dock" as DockComponents
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
@@ -104,7 +106,7 @@ Item {
         precision: SystemClock.Minutes
     }
 
-    BottomDock {
+    DockComponents.BottomDock {
         id: bottomPanel
         targetScreen: shell.targetScreen
         themeActive: shell.themeActive
@@ -210,7 +212,7 @@ Item {
         bottomFrameRadius: shell.bottomFrameRadius
     }
 
-    TopPanel {
+    TopPanelComponents.TopPanel {
         targetScreen: shell.targetScreen
         themeActive: shell.themeActive
         motionEnabled: shell.motionEnabled

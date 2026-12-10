@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import ".."
 import QtQuick.Controls.Basic as Controls
 import Quickshell
 import Quickshell.Hyprland

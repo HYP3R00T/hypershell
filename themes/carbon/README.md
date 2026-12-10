@@ -72,6 +72,8 @@ the expanded top panel as equally spaced buttons that fill the row. Its
 available inactive indicators stay visible there.
 
 `shell/CarbonShell.qml` composes the desktop frame, panels, and notification corner.
+The top-panel and dock components live in `shell/top-panel/` and `shell/dock/`;
+shared components and the Omarchy plugin entry point remain in `shell/`.
 Use QML anchors to place a surface at the left, center, or right of any row.
 Each surface owns its trigger and dismissal rules. `shell/PanelReveal.qml`
 animates opening and closing with the same easing. A surface can supply its

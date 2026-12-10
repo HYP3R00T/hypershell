@@ -25,6 +25,7 @@ SOFTWARE.
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import ".."
 import QtQuick.Controls
 import QtQuick.Shapes
 import Quickshell.Io

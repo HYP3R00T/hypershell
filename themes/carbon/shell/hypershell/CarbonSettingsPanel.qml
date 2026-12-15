@@ -24,6 +24,18 @@ RowLayout {
     property bool currentBlur: true
     property int currentBlurSize: 8
     property int currentBlurPasses: 3
+    property bool surfaceSyncPending: false
+    property var currentTransparentApps: []
+    readonly property var knownTransparentApps: [
+        { label: "Ghostty", cls: "com.mitchellh.ghostty" },
+        { label: "Alacritty", cls: "Alacritty" },
+        { label: "Kitty", cls: "kitty" },
+        { label: "Foot", cls: "foot" },
+        { label: "Omarchy Agent", cls: "org.omarchy.agent" },
+        { label: "Zed", cls: "dev.zed.Zed" },
+        { label: "VS Code", cls: "code" },
+        { label: "Neovide", cls: "neovide" }
+    ]
     property int currentFontSize: Math.round(12 * Commons.Style.fontScale)
     property var wallpapers: []
     property string currentWallpaper: ""
@@ -98,53 +110,14 @@ RowLayout {
     implicitWidth: 740
     implicitHeight: 500
 
+    // Omarchy's launcher, menus, popups, and notifications read their fill from
+    // the theme's shell.toml. carbon-surfaces.py projects the saved Carbon
+    // settings onto it so they match the frame and dock exactly.
     function syncOmarchyShellToml() {
-        const pal = presets[currentPreset] || presets.carbon;
-        const acc = currentAccent || pal.accent;
-        const script = [
-            "import pathlib, re, sys",
-            "p = pathlib.Path.home() / '.local/state/omarchy/current/theme/shell.toml'",
-            "if not p.exists(): sys.exit(0)",
-            "t = p.read_text()",
-            "frame, tile, hover, track, ink, muted, acc, alpha = sys.argv[1:9]",
-            "def rep(sec, key, val):",
-            "  nonlocal t",
-            "  sec_pat = rf'(\\[{sec}\\][^\\[]*)'",
-            "  m = re.search(sec_pat, t, flags=re.M | re.S)",
-            "  if not m: return",
-            "  block = m.group(1)",
-            "  key_pat = rf'^({key}\\s*=\\s*)([^\\n]+)'",
-            "  if re.search(key_pat, block, flags=re.M):",
-            "    block = re.sub(key_pat, rf'\\g<1>{val}', block, count=1, flags=re.M)",
-            "  else:",
-            "    block = block.rstrip() + f'\\n{key} = {val}\\n'",
-            "  t = t[:m.start(1)] + block + t[m.end(1):]",
-            "rep('bar', 'background', f'\"{frame}\"')",
-            "rep('bar', 'background-alpha', alpha)",
-            "rep('bar', 'text', f'\"{ink}\"')",
-            "rep('popups', 'background', f'\"{frame}\"')",
-            "rep('popups', 'background-alpha', alpha)",
-            "rep('popups', 'text', f'\"{ink}\"')",
-            "rep('popups', 'border', f'\"{track}\"')",
-            "rep('tooltip', 'background-alpha', alpha)",
-            "rep('menu', 'background', f'\"{frame}\"')",
-            "rep('menu', 'background-alpha', alpha)",
-            "rep('menu', 'text', f'\"{ink}\"')",
-            "rep('menu', 'selected-background', f'\"{hover}\"')",
-            "rep('menu', 'selected-text', f'\"{acc}\"')",
-            "rep('launcher', 'background', f'\"{frame}\"')",
-            "rep('launcher', 'background-alpha', alpha)",
-            "rep('launcher', 'text', f'\"{ink}\"')",
-            "rep('launcher', 'selected-background', f'\"{hover}\"')",
-            "rep('launcher', 'selected-text', f'\"{acc}\"')",
-            "rep('notifications', 'background', f'\"{frame}\"')",
-            "rep('notifications', 'background-alpha', alpha)",
-            "rep('notifications', 'text', f'\"{ink}\"')",
-            "rep('notifications', 'countdown', f'\"{acc}\"')",
-            "rep('polkit', 'background-alpha', alpha)",
-            "p.write_text(t)"
-        ].join("\n");
-        tomlSyncProc.command = ["python3", "-c", script, pal.frame, pal.tile, pal.hover, pal.track, pal.ink, pal.muted, acc, String(currentFrameAlpha)];
+        if (saveProc.running || tomlSyncProc.running) {
+            surfaceSyncPending = true;
+            return;
+        }
         tomlSyncProc.running = true;
     }
 
@@ -158,9 +131,9 @@ RowLayout {
             "p.write_text(json.dumps(d, indent=2) + '\\n')"
         ].join("\n");
         saveProc.command = ["python3", "-c", script, JSON.stringify(updates)];
-        saveProc.running = true;
         if (syncToml)
-            syncOmarchyShellToml();
+            surfaceSyncPending = true;
+        saveProc.running = true;
     }
 
     function applyPalette(presetName) {
@@ -187,13 +160,9 @@ RowLayout {
         onTriggered: Quickshell.execDetached(["hyprctl", "reload"])
     }
 
-    function applyFrameAlpha(alpha, syncDock) {
+    function applyFrameAlpha(alpha) {
         currentFrameAlpha = Math.max(0.0, Math.min(1.0, Math.round(alpha * 20) / 20));
         writeCarbonPrefs({ frameAlpha: currentFrameAlpha }, true);
-        if (syncDock) {
-            const bg = currentFrameAlpha >= 0.92 ? "auto" : currentFrameAlpha <= 0.25 ? "none" : "glassy";
-            Quickshell.execDetached(["omarchy", "dock", "background", bg]);
-        }
         hyprReloadTimer.restart();
     }
 
@@ -223,7 +192,6 @@ RowLayout {
         currentBlurSize = 8;
         currentBlurPasses = 3;
         writeCarbonPrefs({ preset: "carbon", accent: "", frameAlpha: 1.0, blur: true, blurSize: 8, blurPasses: 3 }, true);
-        Quickshell.execDetached(["omarchy", "dock", "background", "auto"]);
         Quickshell.execDetached(["hyprctl", "keyword", "general:col.active_border", "rgb(666666)"]);
         Qt.callLater(() => Quickshell.execDetached(["hyprctl", "reload"]));
     }
@@ -257,8 +225,16 @@ RowLayout {
     Component.onCompleted: refreshWallpapers()
     onVisibleChanged: if (visible) refreshWallpapers()
 
-    Process { id: saveProc }
-    Process { id: tomlSyncProc }
+    Process {
+        id: saveProc
+        onExited: if (panel.surfaceSyncPending) panel.syncOmarchyShellToml()
+    }
+    Process {
+        id: tomlSyncProc
+        command: ["python3", decodeURIComponent(Qt.resolvedUrl("carbon-surfaces.py").toString().replace(/^file:\/\//, ""))]
+        onStarted: panel.surfaceSyncPending = false
+        onExited: if (panel.surfaceSyncPending) panel.syncOmarchyShellToml()
+    }
 
     Process {
         id: wallpaperProbe
@@ -671,9 +647,9 @@ RowLayout {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 8
-                        ChoiceChip { labelText: "Solid"; active: panel.currentFrameAlpha >= 0.92; onClicked: panel.applyFrameAlpha(1.0, true) }
-                        ChoiceChip { labelText: "Glassy"; active: panel.currentFrameAlpha > 0.25 && panel.currentFrameAlpha < 0.92; onClicked: panel.applyFrameAlpha(0.55, true) }
-                        ChoiceChip { labelText: "Clear"; active: panel.currentFrameAlpha <= 0.25; onClicked: panel.applyFrameAlpha(0.18, true) }
+                        ChoiceChip { labelText: "Solid"; active: panel.currentFrameAlpha >= 0.92; onClicked: panel.applyFrameAlpha(1.0) }
+                        ChoiceChip { labelText: "Glassy"; active: panel.currentFrameAlpha > 0.25 && panel.currentFrameAlpha < 0.92; onClicked: panel.applyFrameAlpha(0.55) }
+                        ChoiceChip { labelText: "Clear"; active: panel.currentFrameAlpha <= 0.25; onClicked: panel.applyFrameAlpha(0.18) }
                     }
 
                     RowLayout {
@@ -686,7 +662,7 @@ RowLayout {
                             to: 1.0
                             stepSize: 0.05
                             value: panel.currentFrameAlpha
-                            onMoved: panel.applyFrameAlpha(value, true)
+                            onMoved: panel.applyFrameAlpha(value)
                             background: Rectangle {
                                 x: alphaSlider.leftPadding
                                 y: alphaSlider.topPadding + alphaSlider.availableHeight / 2 - height / 2

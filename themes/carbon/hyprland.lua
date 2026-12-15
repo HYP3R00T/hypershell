@@ -122,10 +122,26 @@ hl.on("config.reloaded", apply_carbon_blur)
 do
   local blur_enabled = read_carbon_blur()
   if blur_enabled then
+    -- Surfaces that touch the frame or dock blur the same backdrop, the
+    -- wallpaper, so a popup and the edge it grows from never blur each other
+    -- and leave a seam where they meet.
     for _, ns in ipairs({
-      "^omarchy-(bar|dock|dock-apps|dock-preview|menu|notifications|osd|polkit|reminders|clipboard|emojis|image-selector|keyboard-panel|network-qr|top-preview|top-preview-frame)$",
+      "^omarchy-(bar|dock|dock-apps|dock-preview|notifications|osd|top-preview|top-preview-frame)$",
       "^linear-carbon-(notification-corner|corner-.*)$",
-      "^hypershell-(carbon-settings|dock-calendar|dock-tray-manage)$",
+      "^hypershell-(dock-calendar|dock-tray-manage)$",
+    }) do
+      hl.layer_rule({
+        match = { namespace = ns },
+        blur = true,
+        ignore_alpha = 0.05,
+        xray = true,
+      })
+    end
+    -- Centered dialogs dim the whole screen, so they keep blurring the windows
+    -- behind them.
+    for _, ns in ipairs({
+      "^omarchy-(menu|polkit|reminders|clipboard|emojis|image-selector|keyboard-panel|network-qr)$",
+      "^hypershell-carbon-settings$",
     }) do
       hl.layer_rule({
         match = { namespace = ns },

@@ -65,6 +65,7 @@ Brave Origin, Chromium, Chrome, and Edge.
 - **Extended dock.** Run `integrations/omarchy/setup-app-launcher` and enable the cloned dock plugin so Omarchy's dock extends end-to-end as a 42 px bar on `bottom`, `left`, or `right`, honoring `always`, `first-app`, `hidden`, `off` and `auto`, `glassy`, or `none` backgrounds, with the tray and calendar integrated in the same layer.
 - **Tray.** The tray chevron sits at the end of the extended dock bar beside the date button. Click the chevron to reveal tray icons, or click the date to toggle the calendar.
 - **Notifications.** Hover at the top-right corner to preview notifications. The preview closes when the pointer leaves. Click to pin the drawer. Click the corner again, click outside, or press Escape to close it. Arrivals can also briefly open a preview.
+- **Transparency.** Carbon Settings saves one fill opacity and blur in `~/.config/omarchy/hypershell-carbon.json`. The frame, notch, corners, and dock bar read it directly, and `shell/hypershell/carbon-surfaces.py` copies it into the active theme's `shell.toml` so Omarchy's launcher, menus, popups, and notifications match. Surfaces that touch the frame blur the wallpaper, so a popup and the edge it grows from meet without a seam.
 
 The top panel shows workspaces on its monitor. If your Hyprland configuration
 supplies a dynamic workspace model, Carbon uses it automatically.

@@ -38,7 +38,7 @@
 
      Region { item: window.shown && window.autohide ? edgeTrigger : null }
      Region { item: menu.visible ? menu : null }
-@@ -437,14 +439,39 @@
+@@ -437,14 +439,38 @@
        function onGlassyChanged() { Qt.callLater(shelf.place) }
      }
 
@@ -54,9 +54,8 @@
 -    width: window.vertical ? window.slotSize : body.width + past * 2
 -    height: window.vertical ? body.height + past * 2 : window.slotSize - inset * 2
 +    color: window.carbonExtended
-+      ? (window.dock && window.dock.background === "none" ? "transparent"
-+        : window.dock && window.dock.background === "glassy" ? Util.alpha(dockExtras.carbonBaseFrame, 0.55)
-+        : dockExtras.carbonFrameColor)
++      // Carbon's desktop frame already paints this strip with the shared fill.
++      ? "transparent"
 +      : Util.alpha(Commons.Color.background, 0.35)
 +    radius: window.carbonExtended ? 0 : Math.round(window.slotSize * 0.2)
 +    x: window.carbonExtended
@@ -85,7 +84,7 @@
    }
 
    Item {
-@@ -522,12 +549,18 @@
+@@ -522,12 +548,18 @@
        easing.type: Easing.OutCubic
      }
 
@@ -110,7 +109,7 @@
 
      HoverHandler {
        id: bodyHover
-@@ -543,8 +576,9 @@
+@@ -543,8 +575,9 @@
      Grid {
        id: slots
        anchors.centerIn: parent
@@ -121,7 +120,7 @@
        AppsSlot {}
 
        Repeater {
-@@ -577,6 +611,37 @@
+@@ -577,6 +610,37 @@
      }
    }
 

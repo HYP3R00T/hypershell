@@ -46,8 +46,8 @@ QtObject {
     // Bottom row: Omarchy's dock owns the bottom center; left corner remains available.
     property var bottomLeft: ({
         triggerMode: "both",
-        module: "placeholder",
-        title: "Bottom Left",
+        module: "carbon-settings",
+        title: "Carbon Settings",
         widgetIds: []
     })
 

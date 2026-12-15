@@ -141,8 +141,9 @@ Item {
         themePalette: carbonPalette
         bezel: shell.bezel
         curveRadius: shell.frameRadius
-        bottomInset: (shell.themeActive && !shell.barHiddenByToggle) ? (shell.bottomBarHeight - shell.bezel) : 0
         zoneId: "bottomLeft"
+        moduleName: zoneMap.bottomLeft.module
+        bottomInset: (shell.dockBarActive && !shell.barHiddenByToggle && shell.dockPosition === "bottom") ? (shell.bottomBarHeight - shell.bezel) : 0
         triggerMode: zoneMap.bottomLeft.triggerMode
         title: zoneMap.bottomLeft.title
         widgetIds: zoneMap.bottomLeft.widgetIds

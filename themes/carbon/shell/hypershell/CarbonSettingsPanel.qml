@@ -22,24 +22,59 @@ RowLayout {
     property string currentAccent: ""
     property real currentFrameAlpha: 1.0
     property bool currentBlur: true
+    property int currentBlurSize: 8
+    property int currentBlurPasses: 3
     property int currentFontSize: Math.round(12 * Commons.Style.fontScale)
+    property var wallpapers: []
+    property string currentWallpaper: ""
 
     readonly property var tabs: [
-        { label: "Appearance", glyph: "󰏘", subtitle: "Choose the color palette and accent used across Carbon surfaces." },
-        { label: "Transparency", glyph: "󰂵", subtitle: "Control frame and dock opacity across the desktop border and bars." },
+        { label: "Appearance", glyph: "󰏘", subtitle: "Choose the color palette and accent shades used across Carbon surfaces." },
+        { label: "Wallpaper", glyph: "󰸉", subtitle: "Browse and apply Carbon wallpapers or add your own." },
+        { label: "Transparency", glyph: "󰂵", subtitle: "Control frame opacity and frosted-glass blur across all layers." },
         { label: "Dock", glyph: "󰀻", subtitle: "Position and visibility for Carbon's extended Omarchy dock bar." },
         { label: "Shell", glyph: "󰒓", subtitle: "Typography scale and quick shell actions for Carbon." }
     ]
 
-    readonly property var accentSwatches: [
-        { label: "Blue", hex: "#98b5d3" },
-        { label: "Mauve", hex: "#b8a3cb" },
-        { label: "Green", hex: "#a0bf9d" },
-        { label: "Peach", hex: "#d5a479" },
-        { label: "Rose", hex: "#db9191" },
-        { label: "Cyan", hex: "#8dbfba" },
-        { label: "Mono", hex: "#d6d6d6" }
-    ]
+    readonly property var swatchesByPreset: ({
+        carbon: [
+            { label: "Blue", hex: "#98b5d3" },
+            { label: "Mauve", hex: "#b8a3cb" },
+            { label: "Green", hex: "#a0bf9d" },
+            { label: "Peach", hex: "#d5a479" },
+            { label: "Rose", hex: "#db9191" },
+            { label: "Cyan", hex: "#8dbfba" },
+            { label: "Mono", hex: "#d6d6d6" }
+        ],
+        nord: [
+            { label: "Frost Cyan", hex: "#88c0d0" },
+            { label: "Frost Blue", hex: "#81a1c1" },
+            { label: "Deep Frost", hex: "#5e81ac" },
+            { label: "Aurora Green", hex: "#a3be8c" },
+            { label: "Aurora Yellow", hex: "#ebcb8b" },
+            { label: "Aurora Red", hex: "#bf616a" },
+            { label: "Aurora Purple", hex: "#b48ead" }
+        ],
+        dracula: [
+            { label: "Purple", hex: "#bd93f9" },
+            { label: "Pink", hex: "#ff79c6" },
+            { label: "Cyan", hex: "#8be9fd" },
+            { label: "Green", hex: "#50fa7b" },
+            { label: "Orange", hex: "#ffb86c" },
+            { label: "Red", hex: "#ff5555" },
+            { label: "Light", hex: "#f8f8f2" }
+        ],
+        catppuccin: [
+            { label: "Blue", hex: "#89b4fa" },
+            { label: "Mauve", hex: "#cba6f7" },
+            { label: "Green", hex: "#a6e3a1" },
+            { label: "Peach", hex: "#fab387" },
+            { label: "Red", hex: "#f38ba8" },
+            { label: "Teal", hex: "#94e2d5" },
+            { label: "Text", hex: "#cdd6f4" }
+        ]
+    })
+    readonly property var accentSwatches: swatchesByPreset[currentPreset] || swatchesByPreset.carbon
 
     readonly property var presets: ({
         carbon: ({ frame: "#090909", tile: "#101010", hover: "#191919", track: "#262626", ink: "#ececec", muted: "#adadad", accent: "#98b5d3", selection: "#3d3d3d" }),
@@ -74,67 +109,110 @@ RowLayout {
             "frame, tile, hover, track, ink, muted, acc, alpha = sys.argv[1:9]",
             "def rep(sec, key, val):",
             "  nonlocal t",
-            "  pat = rf'(\\[{sec}\\][^\\[]*?^{key}\\s*=\\s*)([^\\n]+)'",
-            "  t = re.sub(pat, rf'\\g<1>{val}', t, count=1, flags=re.M | re.S)",
+            "  sec_pat = rf'(\\[{sec}\\][^\\[]*)'",
+            "  m = re.search(sec_pat, t, flags=re.M | re.S)",
+            "  if not m: return",
+            "  block = m.group(1)",
+            "  key_pat = rf'^({key}\\s*=\\s*)([^\\n]+)'",
+            "  if re.search(key_pat, block, flags=re.M):",
+            "    block = re.sub(key_pat, rf'\\g<1>{val}', block, count=1, flags=re.M)",
+            "  else:",
+            "    block = block.rstrip() + f'\\n{key} = {val}\\n'",
+            "  t = t[:m.start(1)] + block + t[m.end(1):]",
             "rep('bar', 'background', f'\"{frame}\"')",
             "rep('bar', 'background-alpha', alpha)",
             "rep('bar', 'text', f'\"{ink}\"')",
-            "rep('popups', 'background', f'\"{tile}\"')",
+            "rep('popups', 'background', f'\"{frame}\"')",
+            "rep('popups', 'background-alpha', alpha)",
             "rep('popups', 'text', f'\"{ink}\"')",
             "rep('popups', 'border', f'\"{track}\"')",
+            "rep('tooltip', 'background-alpha', alpha)",
             "rep('menu', 'background', f'\"{frame}\"')",
+            "rep('menu', 'background-alpha', alpha)",
             "rep('menu', 'text', f'\"{ink}\"')",
             "rep('menu', 'selected-background', f'\"{hover}\"')",
             "rep('menu', 'selected-text', f'\"{acc}\"')",
-            "rep('launcher', 'background', f'\"{tile}\"')",
+            "rep('launcher', 'background', f'\"{frame}\"')",
+            "rep('launcher', 'background-alpha', alpha)",
             "rep('launcher', 'text', f'\"{ink}\"')",
             "rep('launcher', 'selected-background', f'\"{hover}\"')",
             "rep('launcher', 'selected-text', f'\"{acc}\"')",
-            "rep('notifications', 'background', f'\"{tile}\"')",
+            "rep('notifications', 'background', f'\"{frame}\"')",
+            "rep('notifications', 'background-alpha', alpha)",
             "rep('notifications', 'text', f'\"{ink}\"')",
             "rep('notifications', 'countdown', f'\"{acc}\"')",
+            "rep('polkit', 'background-alpha', alpha)",
             "p.write_text(t)"
         ].join("\n");
         tomlSyncProc.command = ["python3", "-c", script, pal.frame, pal.tile, pal.hover, pal.track, pal.ink, pal.muted, acc, String(currentFrameAlpha)];
         tomlSyncProc.running = true;
     }
 
-    function saveCarbonPref(key, value) {
+    function writeCarbonPrefs(updates, syncToml) {
         const script = [
             "import json, pathlib, sys",
             "p = pathlib.Path.home() / '.config/omarchy/hypershell-carbon.json'",
             "d = json.loads(p.read_text()) if p.exists() else {}",
-            "d[sys.argv[1]] = json.loads(sys.argv[2])",
+            "d.update(json.loads(sys.argv[1]))",
             "p.parent.mkdir(parents=True, exist_ok=True)",
             "p.write_text(json.dumps(d, indent=2) + '\\n')"
         ].join("\n");
-        saveProc.command = ["python3", "-c", script, key, JSON.stringify(value)];
+        saveProc.command = ["python3", "-c", script, JSON.stringify(updates)];
         saveProc.running = true;
-        if (key === "preset" || key === "accent" || key === "frameAlpha")
+        if (syncToml)
             syncOmarchyShellToml();
     }
 
-    function applyFrameAlpha(alpha, syncDock) {
-        currentFrameAlpha = Math.max(0.0, Math.min(1.0, Math.round(alpha * 20) / 20));
-        saveCarbonPref("frameAlpha", currentFrameAlpha);
-        if (syncDock) {
-            const bg = currentFrameAlpha >= 0.92 ? "auto" : currentFrameAlpha <= 0.08 ? "none" : "glassy";
-            Quickshell.execDetached(["omarchy", "dock", "background", bg]);
-        }
+    function applyPalette(presetName) {
+        currentPreset = presetName;
+        currentAccent = "";
+        writeCarbonPrefs({ preset: presetName, accent: "" }, true);
+        const pal = presets[presetName] || presets.carbon;
+        const bare = String(pal.accent).replace(/^#/, "");
+        if (/^[0-9a-fA-F]{6}$/.test(bare))
+            Quickshell.execDetached(["hyprctl", "keyword", "general:col.active_border", "rgb(" + bare + ")"]);
     }
 
     function applyAccent(hex) {
         currentAccent = hex;
-        saveCarbonPref("accent", hex);
+        writeCarbonPrefs({ accent: hex }, true);
         const bare = String(hex).replace(/^#/, "");
         if (/^[0-9a-fA-F]{6}$/.test(bare))
             Quickshell.execDetached(["hyprctl", "keyword", "general:col.active_border", "rgb(" + bare + ")"]);
     }
 
-    function applyBlur(enabled) {
+    Timer {
+        id: hyprReloadTimer
+        interval: 150
+        onTriggered: Quickshell.execDetached(["hyprctl", "reload"])
+    }
+
+    function applyFrameAlpha(alpha, syncDock) {
+        currentFrameAlpha = Math.max(0.0, Math.min(1.0, Math.round(alpha * 20) / 20));
+        writeCarbonPrefs({ frameAlpha: currentFrameAlpha }, true);
+        if (syncDock) {
+            const bg = currentFrameAlpha >= 0.92 ? "auto" : currentFrameAlpha <= 0.25 ? "none" : "glassy";
+            Quickshell.execDetached(["omarchy", "dock", "background", bg]);
+        }
+        hyprReloadTimer.restart();
+    }
+
+    function applyBlur(enabled, size, passes) {
         currentBlur = !!enabled;
-        saveCarbonPref("blur", currentBlur);
-        Quickshell.execDetached(["hyprctl", "reload"]);
+        currentBlurSize = size;
+        currentBlurPasses = passes;
+        writeCarbonPrefs({ blur: currentBlur, blurSize: size, blurPasses: passes }, false);
+        hyprReloadTimer.restart();
+    }
+
+    function toggleTransparentApp(cls) {
+        const list = currentTransparentApps.slice();
+        const idx = list.indexOf(cls);
+        if (idx >= 0) list.splice(idx, 1);
+        else list.push(cls);
+        currentTransparentApps = list;
+        writeCarbonPrefs({ transparentApps: list }, false);
+        hyprReloadTimer.restart();
     }
 
     function resetDefaults() {
@@ -142,18 +220,12 @@ RowLayout {
         currentAccent = "";
         currentFrameAlpha = 1.0;
         currentBlur = true;
-        const script = [
-            "import json, pathlib",
-            "p = pathlib.Path.home() / '.config/omarchy/hypershell-carbon.json'",
-            "p.parent.mkdir(parents=True, exist_ok=True)",
-            "p.write_text(json.dumps({'preset': 'carbon', 'accent': '', 'frameAlpha': 1.0, 'blur': True}, indent=2) + '\\n')"
-        ].join("\n");
-        saveProc.command = ["python3", "-c", script];
-        saveProc.running = true;
-        syncOmarchyShellToml();
+        currentBlurSize = 8;
+        currentBlurPasses = 3;
+        writeCarbonPrefs({ preset: "carbon", accent: "", frameAlpha: 1.0, blur: true, blurSize: 8, blurPasses: 3 }, true);
         Quickshell.execDetached(["omarchy", "dock", "background", "auto"]);
         Quickshell.execDetached(["hyprctl", "keyword", "general:col.active_border", "rgb(666666)"]);
-        Quickshell.execDetached(["hyprctl", "reload"]);
+        Qt.callLater(() => Quickshell.execDetached(["hyprctl", "reload"]));
     }
 
     function setFontSize(size) {
@@ -177,8 +249,50 @@ RowLayout {
         saveProc.running = true;
     }
 
+    function refreshWallpapers() {
+        if (!wallpaperProbe.running)
+            wallpaperProbe.running = true;
+    }
+
+    Component.onCompleted: refreshWallpapers()
+    onVisibleChanged: if (visible) refreshWallpapers()
+
     Process { id: saveProc }
     Process { id: tomlSyncProc }
+
+    Process {
+        id: wallpaperProbe
+        command: [
+            "python3", "-c",
+            [
+                "import json, pathlib",
+                "home = pathlib.Path.home()",
+                "cur_link = home / '.local/state/omarchy/current/background'",
+                "cur = str(cur_link.resolve()) if cur_link.exists() else ''",
+                "dirs = [home / '.config/omarchy/backgrounds/carbon', home / '.config/omarchy/themes/carbon/backgrounds', home / '.local/state/omarchy/current/theme/backgrounds']",
+                "seen, items = set(), []",
+                "exts = {'.png', '.jpg', '.jpeg', '.webp'}",
+                "for d in dirs:",
+                "  if d.is_dir():",
+                "    for f in sorted(d.iterdir()):",
+                "      if f.is_file() and f.suffix.lower() in exts:",
+                "        rp = str(f.resolve())",
+                "        if rp not in seen:",
+                "          seen.add(rp)",
+                "          items.append({'path': str(f), 'resolved': rp, 'name': f.stem})",
+                "print(json.dumps({'current': cur, 'items': items}))"
+            ].join("\n")
+        ]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const data = JSON.parse(text);
+                    panel.currentWallpaper = String(data.current || "");
+                    panel.wallpapers = Array.isArray(data.items) ? data.items : [];
+                } catch (_) {}
+            }
+        }
+    }
 
     FileView {
         path: Quickshell.env("HOME") + "/.config/omarchy/hypershell-carbon.json"
@@ -193,6 +307,10 @@ RowLayout {
                 const alpha = Number(cfg?.frameAlpha);
                 panel.currentFrameAlpha = isNaN(alpha) ? 1.0 : Math.max(0.0, Math.min(1.0, alpha));
                 panel.currentBlur = cfg?.blur !== false;
+                panel.currentBlurSize = Number(cfg?.blurSize) || 8;
+                if (Array.isArray(cfg?.transparentApps))
+                    panel.currentTransparentApps = cfg.transparentApps.map(String);
+                panel.currentBlurPasses = Number(cfg?.blurPasses) || 3;
             } catch (_) {}
         }
     }
@@ -370,7 +488,6 @@ RowLayout {
             width: parent.width
             spacing: 14
 
-            // Centered section title + subtitle (Frameshell style)
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 4
@@ -405,23 +522,23 @@ RowLayout {
 
                 SettingCard {
                     titleText: "Color Palette"
-                    descText: "Switch Carbon's surface palette across the frame, dock, notch, and corners."
+                    descText: "Switch Carbon's surface palette and curated accent shades across the shell."
 
                     GridLayout {
                         Layout.fillWidth: true
                         columns: 2
                         columnSpacing: 8
                         rowSpacing: 8
-                        ChoiceChip { labelText: "Carbon"; active: panel.currentPreset === "carbon"; onClicked: { panel.currentPreset = "carbon"; panel.saveCarbonPref("preset", "carbon"); } }
-                        ChoiceChip { labelText: "Nord"; active: panel.currentPreset === "nord"; onClicked: { panel.currentPreset = "nord"; panel.saveCarbonPref("preset", "nord"); } }
-                        ChoiceChip { labelText: "Dracula"; active: panel.currentPreset === "dracula"; onClicked: { panel.currentPreset = "dracula"; panel.saveCarbonPref("preset", "dracula"); } }
-                        ChoiceChip { labelText: "Catppuccin"; active: panel.currentPreset === "catppuccin"; onClicked: { panel.currentPreset = "catppuccin"; panel.saveCarbonPref("preset", "catppuccin"); } }
+                        ChoiceChip { labelText: "Carbon"; active: panel.currentPreset === "carbon"; onClicked: panel.applyPalette("carbon") }
+                        ChoiceChip { labelText: "Nord"; active: panel.currentPreset === "nord"; onClicked: panel.applyPalette("nord") }
+                        ChoiceChip { labelText: "Dracula"; active: panel.currentPreset === "dracula"; onClicked: panel.applyPalette("dracula") }
+                        ChoiceChip { labelText: "Catppuccin"; active: panel.currentPreset === "catppuccin"; onClicked: panel.applyPalette("catppuccin") }
                     }
                 }
 
                 SettingCard {
-                    titleText: "Accent Color"
-                    descText: "Highlights active window borders, workspace indicators, and focused controls."
+                    titleText: "Accent Shades"
+                    descText: "Palette-matched shades for active window borders, workspace marks, and controls."
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -448,23 +565,102 @@ RowLayout {
                         }
                     }
                 }
+            }
+
+            // Tab 1: Wallpaper
+            ColumnLayout {
+                visible: panel.activeTab === 1
+                Layout.fillWidth: true
+                spacing: 12
+
                 SettingCard {
-                    titleText: "Wallpaper"
-                    descText: "Cycle to the next wallpaper in the active Carbon theme."
+                    titleText: "Carbon Wallpapers"
+                    descText: "Click a wallpaper to apply it. Add more images to ~/.config/omarchy/backgrounds/carbon/."
+
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 3
+                        columnSpacing: 8
+                        rowSpacing: 8
+
+                        Repeater {
+                            model: panel.wallpapers
+                            delegate: Controls.Button {
+                                id: wpCard
+                                required property var modelData
+                                readonly property bool isActive: panel.currentWallpaper !== "" && panel.currentWallpaper === modelData.resolved
+                                Layout.fillWidth: true
+                                implicitHeight: 108
+                                padding: 0
+                                hoverEnabled: true
+                                onClicked: {
+                                    panel.currentWallpaper = wpCard.modelData.resolved;
+                                    Quickshell.execDetached(["omarchy-theme-bg-set", wpCard.modelData.path]);
+                                }
+                                background: Rectangle {
+                                    radius: 8
+                                    color: panel.themePalette.frame
+                                    border.width: wpCard.isActive ? 2 : 1
+                                    border.color: wpCard.isActive ? panel.themePalette.accent
+                                        : wpCard.hovered ? panel.themePalette.ink : panel.themePalette.track
+                                }
+                                contentItem: Item {
+                                    anchors.fill: parent
+                                    anchors.margins: 3
+
+                                    Rectangle {
+                                        anchors { left: parent.left; right: parent.right; top: parent.top; bottom: wpLabel.top }
+                                        anchors.bottomMargin: 4
+                                        radius: 6
+                                        clip: true
+                                        color: panel.themePalette.tile
+                                        Image {
+                                            anchors.fill: parent
+                                            source: "file://" + wpCard.modelData.path
+                                            sourceSize: Qt.size(320, 180)
+                                            fillMode: Image.PreserveAspectCrop
+                                            asynchronous: true
+                                        }
+                                    }
+
+                                    Text {
+                                        id: wpLabel
+                                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                                        anchors.leftMargin: 4
+                                        anchors.rightMargin: 4
+                                        text: wpCard.modelData.name
+                                        color: wpCard.isActive ? panel.themePalette.accent : panel.themePalette.ink
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: Math.round(10 * Commons.Style.fontScale)
+                                        elide: Text.ElideRight
+                                        horizontalAlignment: Text.AlignHCenter
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 8
                         ChoiceChip {
                             labelText: "Next Wallpaper"
-                            onClicked: Quickshell.execDetached(["omarchy-theme-bg-next"])
+                            onClicked: {
+                                Quickshell.execDetached(["omarchy-theme-bg-next"]);
+                                Qt.callLater(panel.refreshWallpapers);
+                            }
+                        }
+                        ChoiceChip {
+                            labelText: "Open Wallpapers Folder"
+                            onClicked: Quickshell.execDetached(["sh", "-c", "mkdir -p \"$HOME/.config/omarchy/backgrounds/carbon\" && xdg-open \"$HOME/.config/omarchy/backgrounds/carbon\""])
                         }
                     }
                 }
             }
 
-            // Tab 1: Transparency
+            // Tab 2: Transparency & Blur
             ColumnLayout {
-                visible: panel.activeTab === 1
+                visible: panel.activeTab === 2
                 Layout.fillWidth: true
                 spacing: 12
 
@@ -476,8 +672,8 @@ RowLayout {
                         Layout.fillWidth: true
                         spacing: 8
                         ChoiceChip { labelText: "Solid"; active: panel.currentFrameAlpha >= 0.92; onClicked: panel.applyFrameAlpha(1.0, true) }
-                        ChoiceChip { labelText: "Glassy"; active: panel.currentFrameAlpha > 0.08 && panel.currentFrameAlpha < 0.92; onClicked: panel.applyFrameAlpha(0.65, true) }
-                        ChoiceChip { labelText: "Clear"; active: panel.currentFrameAlpha <= 0.08; onClicked: panel.applyFrameAlpha(0.0, true) }
+                        ChoiceChip { labelText: "Glassy"; active: panel.currentFrameAlpha > 0.25 && panel.currentFrameAlpha < 0.92; onClicked: panel.applyFrameAlpha(0.55, true) }
+                        ChoiceChip { labelText: "Clear"; active: panel.currentFrameAlpha <= 0.25; onClicked: panel.applyFrameAlpha(0.18, true) }
                     }
 
                     RowLayout {
@@ -529,19 +725,41 @@ RowLayout {
 
                 SettingCard {
                     titleText: "Frosted Blur"
-                    descText: "Blur wallpaper and windows behind translucent Carbon frame and dock layers."
+                    descText: "Blur wallpaper and windows behind translucent Carbon frame, notch, and dock layers."
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 8
-                        ChoiceChip { labelText: "Enabled"; active: panel.currentBlur; onClicked: panel.applyBlur(true) }
-                        ChoiceChip { labelText: "Disabled"; active: !panel.currentBlur; onClicked: panel.applyBlur(false) }
+                        ChoiceChip { labelText: "Subtle"; active: panel.currentBlur && panel.currentBlurSize <= 5; onClicked: panel.applyBlur(true, 4, 2) }
+                        ChoiceChip { labelText: "Standard"; active: panel.currentBlur && panel.currentBlurSize > 5 && panel.currentBlurSize <= 10; onClicked: panel.applyBlur(true, 8, 3) }
+                        ChoiceChip { labelText: "Strong"; active: panel.currentBlur && panel.currentBlurSize > 10; onClicked: panel.applyBlur(true, 12, 4) }
+                        ChoiceChip { labelText: "Off"; active: !panel.currentBlur; onClicked: panel.applyBlur(false, panel.currentBlurSize, panel.currentBlurPasses) }
+                    }
+                }
+
+                SettingCard {
+                    titleText: "Transparent Windows"
+                    descText: "Choose which terminals and editors inherit frosted translucency (browsers stay opaque)."
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 3
+                        columnSpacing: 8
+                        rowSpacing: 8
+                        Repeater {
+                            model: panel.knownTransparentApps
+                            delegate: ChoiceChip {
+                                required property var modelData
+                                labelText: modelData.label
+                                active: panel.currentTransparentApps.includes(modelData.cls)
+                                onClicked: panel.toggleTransparentApp(modelData.cls)
+                            }
+                        }
                     }
                 }
             }
 
-            // Tab 2: Dock
+            // Tab 3: Dock
             ColumnLayout {
-                visible: panel.activeTab === 2
+                visible: panel.activeTab === 3
                 Layout.fillWidth: true
                 spacing: 12
 
@@ -570,9 +788,9 @@ RowLayout {
                 }
             }
 
-            // Tab 3: Shell
+            // Tab 4: Shell
             ColumnLayout {
-                visible: panel.activeTab === 3
+                visible: panel.activeTab === 4
                 Layout.fillWidth: true
                 spacing: 12
 

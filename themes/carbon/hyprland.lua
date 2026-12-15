@@ -54,31 +54,85 @@ hl.on("config.reloaded", function()
   })
 end)
 
--- Frosted-glass blur behind Carbon's frame, notch, dock, corners, and settings.
-local blur_enabled = true
-local carbon_cfg = io.open(os.getenv("HOME") .. "/.config/omarchy/hypershell-carbon.json", "r")
-if carbon_cfg then
-  local raw = carbon_cfg:read("*a")
-  carbon_cfg:close()
-  if raw:match('"blur"%s*:%s*false') then
-    blur_enabled = false
+-- Frosted-glass blur and global translucency across Carbon & Omarchy surfaces.
+local function read_carbon_blur()
+  local enabled = true
+  local size = 8
+  local passes = 3
+  local alpha = 1.0
+  local apps = { "com.mitchellh.ghostty", "Alacritty", "kitty", "foot", "org.omarchy.agent", "dev.zed.Zed", "code", "neovide" }
+  local carbon_cfg = io.open(os.getenv("HOME") .. "/.config/omarchy/hypershell-carbon.json", "r")
+  if carbon_cfg then
+    local raw = carbon_cfg:read("*a")
+    carbon_cfg:close()
+    if raw:match('"blur"%s*:%s*false') then
+      enabled = false
+    end
+    local s = tonumber(raw:match('"blurSize"%s*:%s*(%d+)'))
+    local p = tonumber(raw:match('"blurPasses"%s*:%s*(%d+)'))
+    local a = tonumber(raw:match('"frameAlpha"%s*:%s*([%d%.]+)'))
+    if s then size = s end
+    if p then passes = p end
+    if a then alpha = math.max(0.0, math.min(1.0, a)) end
+    local arr = raw:match('"transparentApps"%s*:%s*(%b[])')
+    if arr then
+      local parsed = {}
+      for item in arr:gmatch('"([^"]+)"') do
+        parsed[#parsed + 1] = item
+      end
+      apps = parsed
+    end
+  end
+  return enabled, size, passes, alpha, apps
+end
+
+local function apply_carbon_blur()
+  local blur_enabled, blur_size, blur_passes, frame_alpha, transparent_apps = read_carbon_blur()
+  hl.config({
+    decoration = {
+      blur = {
+        enabled = blur_enabled,
+        size = blur_size,
+        passes = blur_passes,
+        new_optimizations = true,
+        xray = false,
+        contrast = 1.0,
+        brightness = 0.85,
+        noise = 0.015,
+        vibrancy = 0.25,
+        vibrancy_darkness = 0.25,
+        popups = true,
+      },
+    },
+  })
+
+  if frame_alpha < 0.98 and #transparent_apps > 0 then
+    local escaped = {}
+    for _, cls in ipairs(transparent_apps) do
+      escaped[#escaped + 1] = cls:gsub("([%.%+%-%*%?%[%]%^%$%(%)])", "\\%1")
+    end
+    local win_alpha = math.max(0.65, math.min(0.95, frame_alpha + 0.25))
+    o.window("^(" .. table.concat(escaped, "|") .. ")$", { opacity = string.format("%.2f %.2f", win_alpha, win_alpha) })
   end
 end
 
-if blur_enabled then
-  for _, ns in ipairs({
-    "^omarchy%-dock$",
-    "^omarchy%-top%-preview$",
-    "^omarchy%-top%-preview%-frame$",
-    "^linear%-carbon%-notification%-corner$",
-    "^hypershell%-carbon%-settings$",
-    "^hypershell%-dock%-calendar$",
-  }) do
-    hl.layer_rule({
-      match = { namespace = ns },
-      blur = true,
-      ignore_alpha = 0.2,
-    })
+apply_carbon_blur()
+hl.on("config.reloaded", apply_carbon_blur)
+
+do
+  local blur_enabled = read_carbon_blur()
+  if blur_enabled then
+    for _, ns in ipairs({
+      "^omarchy-(bar|dock|dock-apps|dock-preview|menu|notifications|osd|polkit|reminders|clipboard|emojis|image-selector|keyboard-panel|network-qr|top-preview|top-preview-frame)$",
+      "^linear-carbon-(notification-corner|corner-.*)$",
+      "^hypershell-(carbon-settings|dock-calendar|dock-tray-manage)$",
+    }) do
+      hl.layer_rule({
+        match = { namespace = ns },
+        blur = true,
+        ignore_alpha = 0.05,
+      })
+    end
   end
 end
 

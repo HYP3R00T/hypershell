@@ -6,7 +6,7 @@ Run `mise run site` to open the [interactive website preview](website/).
 
 ## Plugins
 
-[**Dynamic Workspaces**](plugins/dynamic-workspaces/) provides a per-monitor workspace model and an Omarchy bar widget.
+[**Dynamic Workspaces**](https://github.com/HYP3R00T/omarchy-dynamic-workspaces) and [**Workspace Scenes**](https://github.com/HYP3R00T/omarchy-workspace-scenes) are maintained in separate repositories.
 
 ## Themes
 

@@ -61,11 +61,20 @@ Scope {
     readonly property color ink: activePreset ? activePreset.ink : (colors.foreground ?? "#ececec")
     readonly property color muted: activePreset ? activePreset.muted : (colors.light_foreground ?? "#adadad")
     readonly property color accent: accentOverride ? accentOverride : (activePreset ? activePreset.accent : (colors.accent ?? "#d6d6d6"))
-    readonly property color tile: activePreset ? activePreset.tile : (colors.dark_background ?? "#101010")
-    readonly property color hover: activePreset ? activePreset.hover : (colors.background ?? "#191919")
-    readonly property color track: activePreset ? activePreset.track : (colors.lighter_background ?? "#262626")
+    // Solid Carbon keeps its stepped greys. A see-through frame lifts tiles,
+    // hover, tracks, and selection with a light ink wash instead, so they stay
+    // as see-through as the panel they sit on rather than reading as solid
+    // black blocks.
+    readonly property bool translucent: frameAlpha < 0.98
+    readonly property color solidTile: activePreset ? activePreset.tile : (colors.dark_background ?? "#101010")
+    readonly property color solidHover: activePreset ? activePreset.hover : (colors.background ?? "#191919")
+    readonly property color solidTrack: activePreset ? activePreset.track : (colors.lighter_background ?? "#262626")
     readonly property color selectionTint: activePreset ? activePreset.selection : (colors.selection ?? "#3d3d3d")
-    readonly property color selection: Qt.tint(tile, Qt.rgba(selectionTint.r, selectionTint.g, selectionTint.b, 0.4))
+    readonly property color tile: translucent ? Qt.rgba(ink.r, ink.g, ink.b, 0.06) : solidTile
+    readonly property color hover: translucent ? Qt.rgba(ink.r, ink.g, ink.b, 0.10) : solidHover
+    readonly property color track: translucent ? Qt.rgba(ink.r, ink.g, ink.b, 0.16) : solidTrack
+    readonly property color selection: translucent ? Qt.rgba(ink.r, ink.g, ink.b, 0.14)
+        : Qt.tint(solidTile, Qt.rgba(selectionTint.r, selectionTint.g, selectionTint.b, 0.4))
 
     function refresh() {
         if (reader.running) refreshPending = true;

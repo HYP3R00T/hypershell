@@ -122,9 +122,8 @@ hl.on("config.reloaded", apply_carbon_blur)
 do
   local blur_enabled = read_carbon_blur()
   if blur_enabled then
-    -- Surfaces that touch the frame or dock blur the same backdrop, the
-    -- wallpaper, so a popup and the edge it grows from never blur each other
-    -- and leave a seam where they meet.
+    -- Edge chrome and its popups blur whatever is behind them, windows
+    -- included, with the same opacity and blur everywhere.
     for _, ns in ipairs({
       "^omarchy-(bar|dock|dock-apps|dock-preview|notifications|osd|top-preview|top-preview-frame)$",
       "^linear-carbon-(notification-corner|corner-.*)$",
@@ -134,7 +133,6 @@ do
         match = { namespace = ns },
         blur = true,
         ignore_alpha = 0.05,
-        xray = true,
       })
     end
     -- Centered dialogs blur only their card, never the dim layer that covers

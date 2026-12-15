@@ -25,10 +25,10 @@ THEME_NAME = HOME / ".local/state/omarchy/current/theme.name"
 CARBON_THEMES = {"carbon", "linear-carbon"}
 
 PRESETS = {
-    "carbon": {"frame": "#090909"},
-    "nord": {"frame": "#242933"},
-    "dracula": {"frame": "#1e1f29"},
-    "catppuccin": {"frame": "#11111b"},
+    "carbon": {"frame": "#090909", "ink": "#ececec"},
+    "nord": {"frame": "#242933", "ink": "#eceff4"},
+    "dracula": {"frame": "#1e1f29", "ink": "#f8f8f2"},
+    "catppuccin": {"frame": "#11111b", "ink": "#cdd6f4"},
 }
 
 # Every Omarchy surface Carbon frames. Each gets the same opacity; tooltips
@@ -83,7 +83,26 @@ def set_key(lines, section, key, value):
     lines.insert(insert, f"{key} = {value}")
 
 
-def project(text, pal, alpha):
+def shipped_value(theme, section, key):
+    """Read a value from the theme as shipped, before any projection."""
+    path = HOME / ".config/omarchy/themes" / theme / "shell.toml"
+    try:
+        lines = path.read_text().split("\n")
+    except OSError:
+        return None
+    current = ""
+    for line in lines:
+        m = re.match(r"^\s*\[([A-Za-z0-9_-]+)\]", line)
+        if m:
+            current = m.group(1)
+            continue
+        m = re.match(rf"^\s*{re.escape(key)}\s*=\s*(\"[^\"]*\"|[^\s#]+)", line)
+        if m and current == section:
+            return m.group(1)
+    return None
+
+
+def project(text, pal, alpha, theme):
     lines = text.split("\n")
     fill = f'"{pal["frame"]}"'
     opacity = f"{alpha:.2f}"
@@ -93,6 +112,17 @@ def project(text, pal, alpha):
         set_key(lines, section, "background-alpha", opacity)
     for section in SCRIMS:
         set_key(lines, section, "scrim-alpha", SCRIM_ALPHA)
+    # A solid grey highlight would sit on a see-through card as an opaque
+    # block, so translucent cards highlight with a light wash of the text color.
+    for section in ("menu", "launcher"):
+        if alpha < 0.98:
+            set_key(lines, section, "selected-background", f'"{pal["ink"]}"')
+            set_key(lines, section, "selected-background-alpha", "0.10")
+        else:
+            for key in ("selected-background", "selected-background-alpha"):
+                value = shipped_value(theme, section, key)
+                if value is not None:
+                    set_key(lines, section, key, value)
     return "\n".join(lines)
 
 
@@ -127,7 +157,7 @@ def main():
     except OSError:
         return 0
     pal, alpha = load_settings()
-    updated = project(current, pal, alpha)
+    updated = project(current, pal, alpha, theme)
     if updated != current:
         pending = target.with_name(f".shell.toml.{os.getpid()}")
         pending.write_text(updated)

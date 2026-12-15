@@ -202,7 +202,11 @@ QtObject {
         "omarchy.bluetooth",
         "omarchy.power",
         "omarchy.weather",
-        "omarchy.elsewhen"
+        "omarchy.elsewhen",
+        "omarchy.camera",
+        "omarchy.mv7plus",
+        "omarchy.keyboard-layout",
+        "omarchy.system-update"
     ]
 
     function isNotchHosted(pluginId) {

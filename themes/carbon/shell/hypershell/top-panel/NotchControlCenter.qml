@@ -43,7 +43,8 @@ FocusScope {
         { key: "omarchy.bluetooth", label: "Bluetooth", icon: "", glyph: "󰂯" },
         { key: "omarchy.power", label: "Power", icon: "battery-medium", glyph: "" },
         { key: "omarchy.weather", label: "Weather", icon: "cloud-sun", glyph: "" },
-        { key: "omarchy.elsewhen", label: "World Clock", icon: "", glyph: "󰥔" }
+        { key: "omarchy.elsewhen", label: "World Clock", icon: "", glyph: "󰥔" },
+        { key: "omarchy.mv7plus", label: "MV7+ Mic", icon: "", glyph: "󰍬" }
     ]
 
     readonly property var sections: {
@@ -72,10 +73,9 @@ FocusScope {
     readonly property var loadedPanelObj: hostedContentItem
     readonly property bool hasInnerFlickable: !!(loadedPanelObj
         && ("scroller" in loadedPanelObj || "scrollArea" in loadedPanelObj || "panelFlick" in loadedPanelObj))
-    readonly property real minBodyHeight: railCol.implicitHeight + 16
-    readonly property real panelBodyHeight: useOmarchyPanels
-        ? Math.max(minBodyHeight, Math.min(430, loadedPanelItem && loadedPanelItem.implicitHeight > 0 ? (loadedPanelItem.implicitHeight + 16) : minBodyHeight))
-        : Math.max(minBodyHeight, fallbackControls.implicitHeight)
+    readonly property real sixTabMinHeight: 6 * 32 + 5 * 3 + 16
+    readonly property real minBodyHeight: Math.max(sixTabMinHeight, railCol.implicitHeight + 16)
+    readonly property real panelBodyHeight: minBodyHeight
 
     implicitHeight: togglesRow.implicitHeight + 10 + panelBodyHeight
 
@@ -464,12 +464,23 @@ FocusScope {
             anchors.left: parent.left
             radius: 10
             color: center.themePalette.tile
+            clip: true
 
-            Column {
-                id: railCol
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 8
-                spacing: 3
+            Flickable {
+                id: railFlick
+                anchors.fill: parent
+                anchors.topMargin: 8
+                anchors.bottomMargin: 8
+                contentWidth: width
+                contentHeight: railCol.implicitHeight
+                interactive: contentHeight > height
+                boundsBehavior: Flickable.StopAtBounds
+                clip: true
+
+                Column {
+                    id: railCol
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 3
 
                 Repeater {
                     model: center.sections
@@ -483,6 +494,24 @@ FocusScope {
                         hoverEnabled: true
                         Accessible.name: modelData.label
                         onClicked: center.selectModule(modelData.key)
+                        Controls.ToolTip {
+                            visible: tab.hovered
+                            delay: 250
+                            text: tab.modelData.label
+                            contentItem: Controls.Label {
+                                text: tab.modelData.label
+                                textFormat: Text.PlainText
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 11
+                                color: center.themePalette.ink
+                            }
+                            background: Rectangle {
+                                radius: 6
+                                color: center.themePalette.frame
+                                border.width: 1
+                                border.color: center.themePalette.track
+                            }
+                        }
                         background: Rectangle {
                             radius: 6
                             color: tab.chosen ? center.themePalette.selection
@@ -514,6 +543,7 @@ FocusScope {
                             }
                         }
                     }
+                }
                 }
             }
         }

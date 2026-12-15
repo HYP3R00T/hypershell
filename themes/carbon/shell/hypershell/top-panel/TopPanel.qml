@@ -28,7 +28,7 @@ PanelWindow { // qmllint disable uncreatable-type
     visible: panel.themeActive
     color: "transparent"
     anchors { left: true; top: true; right: true }
-    implicitHeight: Math.min(450, screen?.height ?? 450)
+    implicitHeight: Math.min(580, screen?.height ?? 580)
     exclusiveZone: panel.bezel + (panel.gapless ? 0 : activity.collapsedHeight)
     WlrLayershell.namespace: "omarchy-top-preview"
     WlrLayershell.layer: WlrLayer.Top

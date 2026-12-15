@@ -74,7 +74,7 @@ FocusScope {
             for (let i = 0; i < list.length; i++) {
                 const entry = list[i];
                 if (!entry || !entry.id) continue;
-                if (entry.id === "omarchy.workspaces" || entry.id === "omarchy.tray" || entry.id === "omarchy.menu" || entry.id === "omarchy.indicators") continue;
+                if (entry.id === "omarchy.workspaces" || entry.id === "omarchy.tray" || entry.id === "omarchy.menu" || entry.id === "omarchy.indicators" || entry.id === "omarchy.camera" || entry.id === "omarchy.system-update" || entry.id === "omarchy.keyboard-layout") continue;
                 if (configuredWidgetIds && configuredWidgetIds.length > 0 && configuredWidgetIds.indexOf(entry.id) === -1) continue;
                 seen[entry.id] = true;
                 out.push({ region: regionName, orderIndex: i, entry: entry });
@@ -125,7 +125,8 @@ FocusScope {
     readonly property int controlsTopInset: 8
     readonly property int controlsBottomInset: 12
     readonly property real maxControlHeight: Math.max(0, availableHeight - header.height - controlsTopInset - controlsBottomInset)
-    readonly property real collapsedWidth: 210 + workspaceExtraWidth
+    readonly property real extraRightWidth: Math.max(0, rightStatusRow.width - 44) * 2
+    readonly property real collapsedWidth: 210 + workspaceExtraWidth + extraRightWidth
     readonly property real hoverWidth: Math.max(collapsedWidth + 90, hoverStripRow.implicitWidth + 44)
     readonly property real expandedWidth: Math.max(hoverWidth, 576)
     implicitWidth: collapsedWidth
@@ -316,9 +317,49 @@ FocusScope {
             }
 
             Row {
+                id: rightStatusRow
                 x: Math.round(parent.width - width - island.headerInset)
                 y: Math.round((parent.height - height) / 2)
-                spacing: 10
+                spacing: 8
+
+                OmarchyWidgetHost {
+                    adapter: island.barAdapter
+                    entry: ({ id: "omarchy.camera" })
+                    region: "right"
+                    orderIndex: 801
+                    fixedEdge: "end"
+                    positionOverride: "top"
+                    visible: widgetReady
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: visible ? implicitWidth : 0
+                    height: visible ? implicitHeight : 0
+                }
+
+                OmarchyWidgetHost {
+                    adapter: island.barAdapter
+                    entry: ({ id: "omarchy.system-update" })
+                    region: "centerEnd"
+                    orderIndex: 802
+                    fixedEdge: "end"
+                    positionOverride: "top"
+                    visible: widgetReady
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: visible ? implicitWidth : 0
+                    height: visible ? implicitHeight : 0
+                }
+
+                OmarchyWidgetHost {
+                    adapter: island.barAdapter
+                    entry: ({ id: "omarchy.keyboard-layout" })
+                    region: "right"
+                    orderIndex: 803
+                    fixedEdge: "end"
+                    positionOverride: "top"
+                    visible: widgetReady
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: visible ? implicitWidth : 0
+                    height: visible ? implicitHeight : 0
+                }
 
                 Item {
                     width: Math.ceil(island.statusHeight * 18 / 14)

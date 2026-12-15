@@ -24,6 +24,8 @@ QtObject {
             "omarchy.agents",
             "omarchy.elsewhen",
             "omarchy.keyboard-layout",
+            "omarchy.camera",
+            "omarchy.mv7plus",
             "omarchy.audio",
             "omarchy.monitor",
             "omarchy.bluetooth",

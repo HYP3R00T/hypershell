@@ -128,7 +128,7 @@ PanelWindow { // qmllint disable uncreatable-type
             id: silhouette
             anchors.fill: parent
             visible: drawer.visible
-            preferredRendererType: Shape.CurveRenderer
+            preferredRendererType: Shape.GeometryRenderer
             transform: Scale {
                 origin.x: silhouette.width / 2
                 origin.y: silhouette.height / 2
@@ -143,12 +143,12 @@ PanelWindow { // qmllint disable uncreatable-type
             readonly property real curve: Math.max(0, Math.min(corner.curveRadius,
                 (rightEdge - leftEdge) / 2, (bottomEdge - topEdge) / 2))
 
-            // Keep both curves tangent to the visible bezel and overlap it by one pixel.
+            // Keep both curves tangent to the visible bezel without overlapping it.
             ShapePath {
                 fillColor: corner.themePalette.frame
                 strokeWidth: -1
                 startX: silhouette.leftEdge - silhouette.curve
-                startY: silhouette.topEdge - 1
+                startY: silhouette.topEdge
 
                 PathLine { x: silhouette.leftEdge - silhouette.curve; y: silhouette.topEdge }
                 PathArc {
@@ -172,9 +172,9 @@ PanelWindow { // qmllint disable uncreatable-type
                     radiusX: silhouette.curve
                     radiusY: silhouette.curve
                 }
-                PathLine { x: silhouette.rightEdge + 1; y: silhouette.bottomEdge + silhouette.curve }
-                PathLine { x: silhouette.rightEdge + 1; y: silhouette.topEdge - 1 }
-                PathLine { x: silhouette.leftEdge - silhouette.curve; y: silhouette.topEdge - 1 }
+                PathLine { x: silhouette.rightEdge; y: silhouette.bottomEdge + silhouette.curve }
+                PathLine { x: silhouette.rightEdge; y: silhouette.topEdge }
+                PathLine { x: silhouette.leftEdge - silhouette.curve; y: silhouette.topEdge }
             }
         }
 

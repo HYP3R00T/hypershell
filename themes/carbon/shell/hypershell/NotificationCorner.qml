@@ -51,6 +51,11 @@ PanelWindow { // qmllint disable uncreatable-type
         return [...byKey.values()].sort((a, b) => b.time - a.time).slice(0, 50);
     }
 
+    readonly property real bezelCutWidth: (open && isTop && isRight && drawer.visible)
+        ? Math.max(0, width - (drawer.x - curveRadius)) : 0
+    readonly property real bezelCutHeight: (open && isTop && isRight && drawer.visible)
+        ? Math.max(0, drawer.y + drawer.height + curveRadius) : 0
+
     PanelReveal {
         id: drawerReveal
         open: corner.open
@@ -88,6 +93,14 @@ PanelWindow { // qmllint disable uncreatable-type
         reveal.stop();
         hide.stop();
         arrivalTimeout.stop();
+    }
+
+    IpcHandler {
+        target: "carbon-notifications"
+        function toggle(): void {
+            if (corner.open) corner.dismiss();
+            else corner.pinDrawer();
+        }
     }
 
     function requestSnapshot() {
@@ -309,7 +322,7 @@ PanelWindow { // qmllint disable uncreatable-type
             id: silhouette
             anchors.fill: parent
             visible: drawer.visible
-            preferredRendererType: Shape.CurveRenderer
+            preferredRendererType: Shape.GeometryRenderer
             transform: Scale {
                 origin.x: silhouette.width / 2
                 origin.y: silhouette.height / 2
@@ -324,12 +337,13 @@ PanelWindow { // qmllint disable uncreatable-type
             readonly property real curve: Math.max(0, Math.min(corner.curveRadius,
                 (rightEdge - leftEdge) / 2, (bottomEdge - topEdge) / 2))
 
-            // Keep both curves tangent to the visible bezel and overlap it by one pixel.
+            // Extend to the outer screen edges so the drawer and top/right
+            // bezels form one continuous surface with zero border seam.
             ShapePath {
                 fillColor: corner.themePalette.frame
                 strokeWidth: -1
                 startX: silhouette.leftEdge - silhouette.curve
-                startY: silhouette.topEdge - 1
+                startY: 0
 
                 PathLine { x: silhouette.leftEdge - silhouette.curve; y: silhouette.topEdge }
                 PathArc {
@@ -353,9 +367,9 @@ PanelWindow { // qmllint disable uncreatable-type
                     radiusX: silhouette.curve
                     radiusY: silhouette.curve
                 }
-                PathLine { x: silhouette.rightEdge + 1; y: silhouette.bottomEdge + silhouette.curve }
-                PathLine { x: silhouette.rightEdge + 1; y: silhouette.topEdge - 1 }
-                PathLine { x: silhouette.leftEdge - silhouette.curve; y: silhouette.topEdge - 1 }
+                PathLine { x: silhouette.width; y: silhouette.bottomEdge + silhouette.curve }
+                PathLine { x: silhouette.width; y: 0 }
+                PathLine { x: silhouette.leftEdge - silhouette.curve; y: 0 }
             }
         }
 

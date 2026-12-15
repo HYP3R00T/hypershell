@@ -208,29 +208,6 @@ FocusScope {
         }
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: island.frameColor
-        topLeftRadius: 0
-        topRightRadius: 0
-        bottomLeftRadius: island.curveRadius
-        bottomRightRadius: island.curveRadius
-    }
-
-    FrameShoulder {
-        width: island.curveRadius
-        anchors.right: parent.left
-        anchors.rightMargin: -0.5
-        paintColor: island.frameColor
-    }
-    FrameShoulder {
-        width: island.curveRadius
-        anchors.left: parent.right
-        anchors.leftMargin: -0.5
-        paintColor: island.frameColor
-        mirrored: true
-    }
-
     AbstractButton {
         id: header
         width: parent.width

@@ -104,6 +104,7 @@ Item {
     }
 
     NotificationCorner {
+        id: notificationCorner
         readonly property string noticeZone: zoneMap.zoneForModule("notifications") || "topRight"
         targetScreen: shell.targetScreen
         enabledForTheme: shell.themeActive
@@ -211,6 +212,7 @@ Item {
         dockPosition: shell.dockPosition
         dockBarActive: shell.dockBarActive && !shell.barHiddenByToggle
         dockBarThickness: shell.bottomBarHeight
+        notifCutH: notificationCorner.bezelCutHeight
     }
 
     TopPanelComponents.TopPanel {
@@ -222,6 +224,11 @@ Item {
         gapTransitionMs: shell.gapTransitionMs
         bezel: shell.bezel
         frameRadius: shell.frameRadius
+        bottomFrameRadius: shell.bottomFrameRadius
+        dockPosition: shell.dockPosition
+        dockBarActive: shell.dockBarActive && !shell.barHiddenByToggle
+        dockBarThickness: shell.bottomBarHeight
+        notifCutW: notificationCorner.bezelCutWidth
         themePalette: carbonPalette
         timeLabel: Qt.formatTime(clock.date, "HH:mm")
         barAdapter: omarchyBarAdapter

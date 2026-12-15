@@ -1,5 +1,6 @@
 import "../../omarchy/plugins/bar"
 import QtQuick
+import QtQuick.Shapes
 import ".."
 import Quickshell
 import Quickshell.Hyprland
@@ -18,11 +19,25 @@ PanelWindow { // qmllint disable uncreatable-type
     required property int gapTransitionMs
     required property int bezel
     required property int frameRadius
+    required property real bottomFrameRadius
+    property string dockPosition: "bottom"
+    property bool dockBarActive: true
+    property int dockBarThickness: 42
+    property real notifCutW: 0
     required property CarbonPalette themePalette
     required property string timeLabel
     property OmarchyBarAdapter barAdapter: null
     property string triggerMode: "both"
     property var configuredWidgetIds: []
+
+    readonly property int topInset: bezel
+    readonly property int bottomInset: (dockBarActive && dockPosition === "bottom") ? dockBarThickness : bezel
+    readonly property int leftInset: (dockBarActive && dockPosition === "left") ? dockBarThickness : bezel
+    readonly property int rightInset: (dockBarActive && dockPosition === "right") ? dockBarThickness : bezel
+    readonly property int dockTop: (dockBarActive && dockPosition === "top") ? dockBarThickness : 0
+    readonly property int dockBottom: (dockBarActive && dockPosition === "bottom") ? dockBarThickness : 0
+    readonly property int dockLeft: (dockBarActive && dockPosition === "left") ? dockBarThickness : 0
+    readonly property int dockRight: (dockBarActive && dockPosition === "right") ? dockBarThickness : 0
 
     screen: panel.targetScreen
     visible: panel.themeActive
@@ -148,10 +163,103 @@ PanelWindow { // qmllint disable uncreatable-type
         }
     }
 
-    Rectangle {
-        width: parent.width
-        height: panel.bezel
-        color: panel.themePalette.frame
+    // Single Shape.CurveRenderer draws the top bezel, top corners, and top
+    // notch + shoulders so its color and alpha match DockWindow and corners.
+    Shape {
+        id: unifiedTopShape
+        anchors.fill: parent
+        z: 0
+        visible: panel.dockTop === 0
+        preferredRendererType: Shape.CurveRenderer
+
+        readonly property real ix0: panel.leftInset
+        readonly property real iy0: panel.topInset
+        readonly property real ix1: width - panel.rightInset
+        readonly property real rTop: Math.max(0, Math.min(panel.frameRadius, (ix1 - ix0) / 2))
+        readonly property real rightLimit: panel.notifCutW > 0 ? Math.max(ix0 + rTop, width - panel.notifCutW) : width
+        readonly property bool drawRightCorner: panel.notifCutW <= 0
+        readonly property real nw: activity.width
+        readonly property real nh: panel.notchReveal > 0 ? Math.max(0, activity.y + activity.height) : 0
+        readonly property real nx: Math.round((width - nw) / 2)
+        readonly property real nr: Math.max(0, Math.min(panel.frameRadius, nw / 2, nh / 2))
+        readonly property bool showNotch: nh > 0 && nw > 0 && (nx - nr) >= (ix0 + rTop) && (nx + nw + nr) <= (ix1 - rTop)
+
+        ShapePath {
+            fillColor: panel.themePalette.frame
+            strokeWidth: -1
+            startX: 0
+            startY: 0
+
+            PathLine { x: unifiedTopShape.rightLimit; y: 0 }
+            PathLine { x: unifiedTopShape.rightLimit; y: unifiedTopShape.iy0 }
+            PathLine { x: unifiedTopShape.drawRightCorner ? unifiedTopShape.ix1 : unifiedTopShape.rightLimit; y: unifiedTopShape.iy0 }
+            PathLine {
+                x: unifiedTopShape.drawRightCorner ? unifiedTopShape.ix1 : unifiedTopShape.rightLimit
+                y: unifiedTopShape.drawRightCorner ? (unifiedTopShape.iy0 + unifiedTopShape.rTop) : unifiedTopShape.iy0
+            }
+            PathArc {
+                x: unifiedTopShape.drawRightCorner ? (unifiedTopShape.ix1 - unifiedTopShape.rTop) : unifiedTopShape.rightLimit
+                y: unifiedTopShape.iy0
+                radiusX: unifiedTopShape.drawRightCorner ? unifiedTopShape.rTop : 0
+                radiusY: unifiedTopShape.drawRightCorner ? unifiedTopShape.rTop : 0
+                direction: PathArc.Counterclockwise
+            }
+
+            PathLine {
+                x: unifiedTopShape.showNotch ? (unifiedTopShape.nx + unifiedTopShape.nw + unifiedTopShape.nr) : (unifiedTopShape.ix0 + unifiedTopShape.rTop)
+                y: unifiedTopShape.iy0
+            }
+            PathArc {
+                x: unifiedTopShape.showNotch ? (unifiedTopShape.nx + unifiedTopShape.nw) : (unifiedTopShape.ix0 + unifiedTopShape.rTop)
+                y: unifiedTopShape.showNotch ? (unifiedTopShape.iy0 + unifiedTopShape.nr) : unifiedTopShape.iy0
+                radiusX: unifiedTopShape.showNotch ? unifiedTopShape.nr : 0
+                radiusY: unifiedTopShape.showNotch ? unifiedTopShape.nr : 0
+                direction: PathArc.Counterclockwise
+            }
+            PathLine {
+                x: unifiedTopShape.showNotch ? (unifiedTopShape.nx + unifiedTopShape.nw) : (unifiedTopShape.ix0 + unifiedTopShape.rTop)
+                y: unifiedTopShape.showNotch ? (unifiedTopShape.iy0 + unifiedTopShape.nh - unifiedTopShape.nr) : unifiedTopShape.iy0
+            }
+            PathArc {
+                x: unifiedTopShape.showNotch ? (unifiedTopShape.nx + unifiedTopShape.nw - unifiedTopShape.nr) : (unifiedTopShape.ix0 + unifiedTopShape.rTop)
+                y: unifiedTopShape.showNotch ? (unifiedTopShape.iy0 + unifiedTopShape.nh) : unifiedTopShape.iy0
+                radiusX: unifiedTopShape.showNotch ? unifiedTopShape.nr : 0
+                radiusY: unifiedTopShape.showNotch ? unifiedTopShape.nr : 0
+            }
+            PathLine {
+                x: unifiedTopShape.showNotch ? (unifiedTopShape.nx + unifiedTopShape.nr) : (unifiedTopShape.ix0 + unifiedTopShape.rTop)
+                y: unifiedTopShape.showNotch ? (unifiedTopShape.iy0 + unifiedTopShape.nh) : unifiedTopShape.iy0
+            }
+            PathArc {
+                x: unifiedTopShape.showNotch ? unifiedTopShape.nx : (unifiedTopShape.ix0 + unifiedTopShape.rTop)
+                y: unifiedTopShape.showNotch ? (unifiedTopShape.iy0 + unifiedTopShape.nh - unifiedTopShape.nr) : unifiedTopShape.iy0
+                radiusX: unifiedTopShape.showNotch ? unifiedTopShape.nr : 0
+                radiusY: unifiedTopShape.showNotch ? unifiedTopShape.nr : 0
+            }
+            PathLine {
+                x: unifiedTopShape.showNotch ? unifiedTopShape.nx : (unifiedTopShape.ix0 + unifiedTopShape.rTop)
+                y: unifiedTopShape.showNotch ? (unifiedTopShape.iy0 + unifiedTopShape.nr) : unifiedTopShape.iy0
+            }
+            PathArc {
+                x: unifiedTopShape.showNotch ? (unifiedTopShape.nx - unifiedTopShape.nr) : (unifiedTopShape.ix0 + unifiedTopShape.rTop)
+                y: unifiedTopShape.iy0
+                radiusX: unifiedTopShape.showNotch ? unifiedTopShape.nr : 0
+                radiusY: unifiedTopShape.showNotch ? unifiedTopShape.nr : 0
+                direction: PathArc.Counterclockwise
+            }
+
+            PathLine { x: unifiedTopShape.ix0 + unifiedTopShape.rTop; y: unifiedTopShape.iy0 }
+            PathArc {
+                x: unifiedTopShape.ix0
+                y: unifiedTopShape.iy0 + unifiedTopShape.rTop
+                radiusX: unifiedTopShape.rTop
+                radiusY: unifiedTopShape.rTop
+                direction: PathArc.Counterclockwise
+            }
+            PathLine { x: unifiedTopShape.ix0; y: unifiedTopShape.iy0 }
+            PathLine { x: 0; y: unifiedTopShape.iy0 }
+            PathLine { x: 0; y: 0 }
+        }
     }
 
     HyprlandFocusGrab {

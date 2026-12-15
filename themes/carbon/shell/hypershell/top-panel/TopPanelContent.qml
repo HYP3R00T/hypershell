@@ -31,6 +31,7 @@ import QtQuick.Controls
 import QtQuick.Shapes
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import qs.Commons as Commons
 import Quickshell.Services.UPower
 
 FocusScope {
@@ -312,7 +313,7 @@ FocusScope {
                 textFormat: Text.PlainText
                 color: island.ink
                 font.family: island.iconFont
-                font.pixelSize: 12
+                font.pixelSize: Math.round(12 * Commons.Style.fontScale)
                 font.weight: Font.DemiBold
             }
 
@@ -433,7 +434,7 @@ FocusScope {
                 textFormat: Text.PlainText
                 color: trackTitle ? island.ink : island.muted
                 font.family: island.iconFont
-                font.pixelSize: 11
+                font.pixelSize: Math.round(11 * Commons.Style.fontScale)
                 elide: Text.ElideRight
                 width: Math.min(implicitWidth, 320)
 

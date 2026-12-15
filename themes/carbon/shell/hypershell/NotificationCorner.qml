@@ -8,6 +8,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
+import qs.Commons as Commons
 import Quickshell.Widgets
 import "/usr/share/omarchy/shell/plugins/notifications/Markup.js" as Markup
 
@@ -404,7 +405,7 @@ PanelWindow { // qmllint disable uncreatable-type
                         text: "Notifications"
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
-                        font.pixelSize: 15
+                        font.pixelSize: Math.round(15 * Commons.Style.fontScale)
                         font.weight: Font.DemiBold
                         color: corner.themePalette.ink
                     }
@@ -490,7 +491,7 @@ PanelWindow { // qmllint disable uncreatable-type
                                         textFormat: Text.PlainText
                                         elide: Text.ElideRight
                                         color: corner.themePalette.muted
-                                        font.pixelSize: 11
+                                        font.pixelSize: Math.round(11 * Commons.Style.fontScale)
                                     }
                                     Text {
                                         id: timestamp
@@ -500,7 +501,7 @@ PanelWindow { // qmllint disable uncreatable-type
                                         text: Qt.formatTime(new Date(notice.modelData.time * 1000), "HH:mm")
                                         textFormat: Text.PlainText
                                         color: corner.themePalette.muted
-                                        font.pixelSize: 11
+                                        font.pixelSize: Math.round(11 * Commons.Style.fontScale)
                                     }
                                     Controls.Button {
                                         id: removeButton
@@ -539,7 +540,7 @@ PanelWindow { // qmllint disable uncreatable-type
                                     text: notice.modelData.summary
                                     textFormat: Text.PlainText
                                     color: corner.themePalette.ink
-                                    font.pixelSize: 13
+                                    font.pixelSize: Math.round(13 * Commons.Style.fontScale)
                                     font.weight: Font.DemiBold
                                     wrapMode: Text.Wrap
                                     maximumLineCount: 2
@@ -562,7 +563,7 @@ PanelWindow { // qmllint disable uncreatable-type
                                                 text: noticeAction.text
                                                 textFormat: Text.PlainText
                                                 color: corner.themePalette.ink
-                                                font.pixelSize: 11
+                                                font.pixelSize: Math.round(11 * Commons.Style.fontScale)
                                             }
                                             background: Rectangle {
                                                 radius: 5
@@ -578,7 +579,7 @@ PanelWindow { // qmllint disable uncreatable-type
                                     text: notice.modelData.body
                                     textFormat: Text.PlainText
                                     color: corner.themePalette.muted
-                                    font.pixelSize: 12
+                                    font.pixelSize: Math.round(12 * Commons.Style.fontScale)
                                     wrapMode: Text.Wrap
                                     maximumLineCount: notice.expanded ? 12 : 2
                                     elide: Text.ElideRight
@@ -594,7 +595,7 @@ PanelWindow { // qmllint disable uncreatable-type
                     text: "No recent notifications"
                     textFormat: Text.PlainText
                     color: corner.themePalette.muted
-                    font.pixelSize: 12
+                    font.pixelSize: Math.round(12 * Commons.Style.fontScale)
                 }
             }
         }

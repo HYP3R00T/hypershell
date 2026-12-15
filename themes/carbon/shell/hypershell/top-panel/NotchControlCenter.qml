@@ -291,7 +291,7 @@ FocusScope {
                 text: tile.iconGlyph
                 textFormat: Text.PlainText
                 font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 13
+                font.pixelSize: Math.round(13 * Commons.Style.fontScale)
                 color: tile.checkedState ? center.themePalette.frame : center.themePalette.ink
             }
 
@@ -300,7 +300,7 @@ FocusScope {
                 text: tile.labelText
                 textFormat: Text.PlainText
                 font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 11
+                font.pixelSize: Math.round(11 * Commons.Style.fontScale)
                 font.weight: Font.DemiBold
                 color: tile.checkedState ? center.themePalette.frame : center.themePalette.ink
             }
@@ -443,7 +443,7 @@ FocusScope {
             textFormat: Text.PlainText
             color: center.themePalette.ink
             font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 11
+            font.pixelSize: Math.round(11 * Commons.Style.fontScale)
         }
     }
 
@@ -502,7 +502,7 @@ FocusScope {
                                 text: tab.modelData.label
                                 textFormat: Text.PlainText
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 11
+                                font.pixelSize: Math.round(11 * Commons.Style.fontScale)
                                 color: center.themePalette.ink
                             }
                             background: Rectangle {
@@ -538,7 +538,7 @@ FocusScope {
                                 text: tab.modelData.glyph
                                 textFormat: Text.PlainText
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 15
+                                font.pixelSize: Math.round(15 * Commons.Style.fontScale)
                                 color: tab.chosen ? center.themePalette.accent : center.themePalette.muted
                             }
                         }

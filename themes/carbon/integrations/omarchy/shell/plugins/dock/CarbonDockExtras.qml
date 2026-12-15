@@ -125,9 +125,9 @@ Item {
         background: Rectangle {
             radius: 7
             color: btn.down || btn.selected
-                ? Commons.Color.alpha(Commons.Color.foreground, 0.16)
+                ? Commons.Util.alpha(Commons.Color.foreground, 0.16)
                 : btn.hovered || btn.visualFocus
-                    ? Commons.Color.alpha(Commons.Color.foreground, 0.08)
+                    ? Commons.Util.alpha(Commons.Color.foreground, 0.08)
                     : "transparent"
         }
     }
@@ -211,7 +211,7 @@ Item {
                         preferredRendererType: Shape.CurveRenderer
                         ShapePath {
                             fillColor: "transparent"
-                            strokeColor: hChevron.hovered ? Commons.Color.foreground : Commons.Color.alpha(Commons.Color.foreground, 0.65)
+                            strokeColor: hChevron.hovered ? Commons.Color.foreground : Commons.Util.alpha(Commons.Color.foreground, 0.65)
                             strokeWidth: 1.5
                             capStyle: ShapePath.RoundCap
                             joinStyle: ShapePath.RoundJoin
@@ -264,7 +264,7 @@ Item {
                 text: extras.formattedDate(clock.date, extras.horizontalFormats[extras.formatIndex % extras.horizontalFormats.length])
                 textFormat: Text.PlainText
                 color: Commons.Color.foreground
-                font.pixelSize: 12
+                font.pixelSize: Math.round(12 * Commons.Style.fontScale)
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
             }
@@ -323,7 +323,7 @@ Item {
                         preferredRendererType: Shape.CurveRenderer
                         ShapePath {
                             fillColor: "transparent"
-                            strokeColor: vChevron.hovered ? Commons.Color.foreground : Commons.Color.alpha(Commons.Color.foreground, 0.65)
+                            strokeColor: vChevron.hovered ? Commons.Color.foreground : Commons.Util.alpha(Commons.Color.foreground, 0.65)
                             strokeWidth: 1.5
                             capStyle: ShapePath.RoundCap
                             joinStyle: ShapePath.RoundJoin
@@ -374,7 +374,7 @@ Item {
                 text: extras.formattedDate(clock.date, extras.verticalFormats[extras.formatIndex % extras.verticalFormats.length])
                 textFormat: Text.PlainText
                 color: Commons.Color.foreground
-                font.pixelSize: 10
+                font.pixelSize: Math.round(10 * Commons.Style.fontScale)
                 lineHeight: 0.95
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
@@ -429,8 +429,8 @@ Item {
             id: manageCard
             focus: true
             Keys.onEscapePressed: extras.trayManageOpen = false
-            width: 280
-            height: Math.min(360, manageCol.implicitHeight + 24)
+            width: 240
+            height: Math.min(320, manageCol.implicitHeight + 20)
             radius: 10
             color: Commons.Color.popups.background
             border.width: 1
@@ -450,7 +450,7 @@ Item {
                 Text {
                     text: "System Tray"
                     color: Commons.Color.foreground
-                    font.pixelSize: 13
+                    font.pixelSize: Math.round(13 * Commons.Style.fontScale)
                     font.weight: Font.Medium
                 }
 
@@ -466,7 +466,11 @@ Item {
                         spacing: 6
 
                         Image {
-                            width: 16; height: 16
+                            Layout.preferredWidth: 16
+                            Layout.preferredHeight: 16
+                            Layout.maximumWidth: 16
+                            Layout.maximumHeight: 16
+                            sourceSize: Qt.size(32, 32)
                             source: trayRow.modelData.icon
                             fillMode: Image.PreserveAspectFit
                         }
@@ -474,7 +478,7 @@ Item {
                             Layout.fillWidth: true
                             text: trayRow.modelData.title || trayRow.modelData.id || "App"
                             color: Commons.Color.foreground
-                            font.pixelSize: 12
+                            font.pixelSize: Math.round(12 * Commons.Style.fontScale)
                             elide: Text.ElideRight
                         }
                         ExtraButton {
@@ -482,7 +486,7 @@ Item {
                             selected: trayRow.isPinned
                             contentItem: Text {
                                 text: trayRow.isPinned ? "Pinned" : "Pin"
-                                font.pixelSize: 11
+                                font.pixelSize: Math.round(11 * Commons.Style.fontScale)
                                 color: trayRow.isPinned ? Commons.Color.accent : Commons.Color.foreground
                                 horizontalAlignment: Text.AlignHCenter
                                 verticalAlignment: Text.AlignVCenter
@@ -494,7 +498,7 @@ Item {
                             selected: trayRow.isHidden
                             contentItem: Text {
                                 text: trayRow.isHidden ? "Hidden" : "Hide"
-                                font.pixelSize: 11
+                                font.pixelSize: Math.round(11 * Commons.Style.fontScale)
                                 color: trayRow.isHidden ? Commons.Color.accent : Commons.Color.foreground
                                 horizontalAlignment: Text.AlignHCenter
                                 verticalAlignment: Text.AlignVCenter
@@ -578,20 +582,20 @@ Item {
                     Layout.fillWidth: true
                     ExtraButton {
                         width: 28; height: 28
-                        contentItem: Text { text: "‹"; color: Commons.Color.foreground; font.pixelSize: 15; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                        contentItem: Text { text: "‹"; color: Commons.Color.foreground; font.pixelSize: Math.round(15 * Commons.Style.fontScale); horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                         onClicked: calendarPopup.month = new Date(calendarPopup.month.getFullYear(), calendarPopup.month.getMonth() - 1, 1)
                     }
                     Text {
                         Layout.fillWidth: true
                         text: Qt.locale().toString(calendarPopup.month, "MMMM yyyy")
                         color: Commons.Color.foreground
-                        font.pixelSize: 13
+                        font.pixelSize: Math.round(13 * Commons.Style.fontScale)
                         font.weight: Font.Medium
                         horizontalAlignment: Text.AlignHCenter
                     }
                     ExtraButton {
                         width: 28; height: 28
-                        contentItem: Text { text: "›"; color: Commons.Color.foreground; font.pixelSize: 15; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                        contentItem: Text { text: "›"; color: Commons.Color.foreground; font.pixelSize: Math.round(15 * Commons.Style.fontScale); horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                         onClicked: calendarPopup.month = new Date(calendarPopup.month.getFullYear(), calendarPopup.month.getMonth() + 1, 1)
                     }
                 }
@@ -608,8 +612,8 @@ Item {
                             required property var modelData
                             Layout.fillWidth: true
                             text: modelData
-                            color: Commons.Color.alpha(Commons.Color.foreground, 0.55)
-                            font.pixelSize: 11
+                            color: Commons.Util.alpha(Commons.Color.foreground, 0.55)
+                            font.pixelSize: Math.round(11 * Commons.Style.fontScale)
                             horizontalAlignment: Text.AlignHCenter
                         }
                     }
@@ -625,9 +629,9 @@ Item {
                             Text {
                                 anchors.centerIn: parent
                                 text: modelData.text
-                                font.pixelSize: 12
+                                font.pixelSize: Math.round(12 * Commons.Style.fontScale)
                                 color: modelData.today ? Commons.Color.bar.background
-                                    : modelData.muted ? Commons.Color.alpha(Commons.Color.foreground, 0.4)
+                                    : modelData.muted ? Commons.Util.alpha(Commons.Color.foreground, 0.4)
                                     : Commons.Color.foreground
                             }
                         }

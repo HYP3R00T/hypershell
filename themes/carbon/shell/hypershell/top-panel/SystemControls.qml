@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../omarchy/plugins/bar"
 
 import QtQuick
 import ".."

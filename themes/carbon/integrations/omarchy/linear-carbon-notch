@@ -95,7 +95,7 @@ else
         omarchy plugin disable "$plugin" 9>&-
       fi
     fi
-    python3 "$HOME/.config/omarchy/plugins/$plugin/notch-data.py" quake-color 9>&- || true
+    python3 "$HOME/.config/omarchy/plugins/$plugin/hypershell/notch-data.py" quake-color 9>&- || true
   fi
   rm -f -- "$previous_bar"
 fi

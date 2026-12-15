@@ -1,6 +1,6 @@
+import "../omarchy/plugins/bar"
 import QtQuick
 import "top-panel" as TopPanelComponents
-import "dock" as DockComponents
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
@@ -8,16 +8,25 @@ import Quickshell.Io
 Item {
     id: shell
 
-    property string colorsPath: decodeURIComponent(Qt.resolvedUrl("../colors.toml").toString().replace(/^file:\/\//, ""))
+    property string colorsPath: decodeURIComponent(Qt.resolvedUrl("../../colors.toml").toString().replace(/^file:\/\//, ""))
     property var hostShell: null
     property var hostBarWidgetRegistry: null
     property var hostBarConfig: ({})
     property bool barHiddenByToggle: false
     readonly property alias barAdapter: omarchyBarAdapter
-    readonly property int dockHeight: bottomPanel.visible ? bottomPanel.rowHeight : 0
+    // Omarchy owns the dock as a separate service; fullscreen checks still
+    // protect corner surfaces.
+    readonly property HyprlandMonitor monitor: targetScreen ? Hyprland.monitorFor(targetScreen) : null
+    readonly property int workspaceId: monitor?.activeWorkspace?.id ?? -1
+    readonly property bool underFullscreen: Hyprland.toplevels.values.some(window =>
+        window.workspace?.id === workspaceId && ((Number(window.lastIpcObject?.fullscreen) & 2) !== 0
+            || window.wayland?.fullscreen === true))
     readonly property color frameColor: carbonPalette.frame
     readonly property int bezel: 5
     readonly property int frameRadius: 8
+    readonly property int bottomBarHeight: 42
+    property string dockPosition: "bottom"
+    property bool dockBarActive: true
     property bool motionEnabled: false
     property bool gapless: false
     property bool gapModeReady: false
@@ -49,18 +58,6 @@ Item {
         path: shell.colorsPath
     }
 
-    function toggleBottomCalendar() {
-        bottomPanel.calendarOpen = !bottomPanel.calendarOpen;
-    }
-
-    function setBottomCalendarOpen(open) {
-        bottomPanel.calendarOpen = !!open;
-    }
-
-    function isBottomCalendarOpen() {
-        return bottomPanel.calendarOpen;
-    }
-
     CarbonZoneMap {
         id: zoneMap
     }
@@ -73,7 +70,7 @@ Item {
         themePalette: carbonPalette
         position: "top"
         barSize: shell.bezel + 30
-        barHidden: shell.barHiddenByToggle || shell.dockHeight === 0
+        barHidden: shell.barHiddenByToggle
     }
 
     Process {
@@ -106,27 +103,11 @@ Item {
         precision: SystemClock.Minutes
     }
 
-    DockComponents.BottomDock {
-        id: bottomPanel
-        targetScreen: shell.targetScreen
-        themeActive: shell.themeActive
-        barHiddenByToggle: shell.barHiddenByToggle
-        motionEnabled: shell.motionEnabled
-        themePalette: carbonPalette
-        bezel: shell.bezel
-        curveRadius: shell.frameRadius
-        frameCornerRadius: shell.bottomFrameRadius
-        today: clock.date
-        barAdapter: omarchyBarAdapter
-        leftWidgetIds: zoneMap.bottomLeft.widgetIds
-        bottomLeftZone: bottomLeftCorner
-    }
-
     NotificationCorner {
         readonly property string noticeZone: zoneMap.zoneForModule("notifications") || "topRight"
         targetScreen: shell.targetScreen
         enabledForTheme: shell.themeActive
-        blockedByFullscreen: bottomPanel.underFullscreen
+        blockedByFullscreen: shell.underFullscreen
         motionEnabled: shell.motionEnabled
         themePalette: carbonPalette
         bezel: shell.bezel
@@ -139,7 +120,7 @@ Item {
         id: topLeftCorner
         targetScreen: shell.targetScreen
         enabledForTheme: shell.themeActive && zoneMap.topLeft.module !== "notifications"
-        blockedByFullscreen: bottomPanel.underFullscreen
+        blockedByFullscreen: shell.underFullscreen
         motionEnabled: shell.motionEnabled
         themePalette: carbonPalette
         bezel: shell.bezel
@@ -155,12 +136,12 @@ Item {
         id: bottomLeftCorner
         targetScreen: shell.targetScreen
         enabledForTheme: shell.themeActive && zoneMap.bottomLeft.module !== "notifications"
-        blockedByFullscreen: bottomPanel.underFullscreen
+        blockedByFullscreen: shell.underFullscreen
         motionEnabled: shell.motionEnabled
         themePalette: carbonPalette
         bezel: shell.bezel
         curveRadius: shell.frameRadius
-        bottomInset: shell.dockHeight > 0 ? (shell.dockHeight - shell.bezel) : 0
+        bottomInset: (shell.themeActive && !shell.barHiddenByToggle) ? (shell.bottomBarHeight - shell.bezel) : 0
         zoneId: "bottomLeft"
         triggerMode: zoneMap.bottomLeft.triggerMode
         title: zoneMap.bottomLeft.title
@@ -203,6 +184,22 @@ Item {
         }
     }
 
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/omarchy/shell.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const cfg = JSON.parse(text());
+                const pos = String(cfg?.dock?.position || "bottom");
+                const vis = String(cfg?.dock?.visibility || "always");
+                shell.dockPosition = ["bottom", "left", "right", "top"].includes(pos) ? pos : "bottom";
+                shell.dockBarActive = vis !== "off" && vis !== "hidden";
+            } catch (_) {}
+        }
+    }
+
     DesktopFrame {
         targetScreen: shell.targetScreen
         themeActive: shell.themeActive
@@ -210,6 +207,9 @@ Item {
         bezel: shell.bezel
         frameRadius: shell.frameRadius
         bottomFrameRadius: shell.bottomFrameRadius
+        dockPosition: shell.dockPosition
+        dockBarActive: shell.dockBarActive && !shell.barHiddenByToggle
+        dockBarThickness: shell.bottomBarHeight
     }
 
     TopPanelComponents.TopPanel {

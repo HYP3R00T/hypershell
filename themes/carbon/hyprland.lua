@@ -17,8 +17,8 @@ end
 hl.config({
   general = {
     gaps_in = 2,
-    -- The sides include the 5 px bezel. The panels reserve the top and bottom.
-    gaps_out = { top = 5, right = 10, bottom = 5, left = 10 },
+    -- Sides include the 5 px bezel; keep 7 px visual gap around all four edges.
+    gaps_out = { top = 7, right = 10, bottom = 7, left = 10 },
     col = {
       active_border = active_border,
       inactive_border = inactive_border,
@@ -33,16 +33,22 @@ hl.config({
   },
 })
 
--- Omarchy loads its no-gaps flag after the theme. Keep the bezel clear
--- when the flag removes all window gaps. The panels reserve top and bottom.
+-- Keep the 5 px side bezels clear even after looknfeel.lua reloads.
 hl.on("config.reloaded", function()
   local no_gaps = io.open(os.getenv("HOME") .. "/.local/state/omarchy/toggles/hypr/window-no-gaps.lua", "r")
-  if not no_gaps then return end
-  no_gaps:close()
+  if no_gaps then
+    no_gaps:close()
+    hl.config({
+      general = {
+        gaps_out = { top = 0, right = 5, bottom = 0, left = 5 },
+      },
+    })
+    return
+  end
 
   hl.config({
     general = {
-      gaps_out = { top = 0, right = 5, bottom = 0, left = 5 },
+      gaps_out = { top = 7, right = 10, bottom = 7, left = 10 },
     },
   })
 end)
@@ -70,7 +76,7 @@ local function update_console()
     end
   end
 
-  local command = 'data="$HOME/.config/omarchy/themes/carbon/shell/notch-data.py"; '
+  local command = 'data="$HOME/.config/omarchy/themes/carbon/shell/hypershell/notch-data.py"; '
     .. '[ -f "$data" ] || data="$HOME/.config/omarchy/themes/linear-carbon/shell/notch-data.py"; '
     .. 'python3 "$data" quake-color'
   local changed = false

@@ -24,8 +24,8 @@ fingerprint() (
 )
 
 cp -aL "$source_dir" "$stage/menu"
-patch --batch --forward --fuzz=0 -d "$stage/menu" -p1 <"$integration_dir/omarchy-menu.patch"
-cp "$integration_dir/../../shell/PanelReveal.qml" "$stage/menu/"
+patch --batch --forward --fuzz=0 -d "$stage/menu" -p1 <"$integration_dir/shell/plugins/menu/omarchy-menu.patch"
+cp "$integration_dir/../../shell/hypershell/PanelReveal.qml" "$stage/menu/"
 
 if $check_only; then
   jq --arg id "$plugin_id" '.id = $id | .omarchy.clonedFrom = "omarchy.menu"' "$source_dir/manifest.json" > "$stage/menu/manifest.json"

@@ -1,3 +1,4 @@
+import "../../omarchy/plugins/bar"
 import QtQuick
 import ".."
 import Quickshell

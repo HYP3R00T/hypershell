@@ -41,7 +41,7 @@ QtObject {
         widgetIds: []
     })
 
-    // Bottom row: persistent full-width dock bar.
+    // Bottom row: Omarchy's dock owns the bottom center; left corner remains available.
     property var bottomLeft: ({
         triggerMode: "both",
         module: "placeholder",
@@ -50,16 +50,16 @@ QtObject {
     })
 
     property var bottomCenter: ({
-        triggerMode: "click",
-        module: "dock",
+        triggerMode: "none",
+        module: "omarchy-dock",
         title: "Apps",
         widgetIds: []
     })
 
     property var bottomRight: ({
-        triggerMode: "both",
-        module: "tray-calendar",
-        title: "Tray & Calendar",
+        triggerMode: "none",
+        module: "placeholder",
+        title: "Bottom Right",
         widgetIds: []
     })
 

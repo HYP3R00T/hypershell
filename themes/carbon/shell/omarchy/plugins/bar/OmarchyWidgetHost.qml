@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../../hypershell"
 
 import QtQuick
 import Quickshell.Io
@@ -15,6 +16,7 @@ Item {
     property string fixedEdge: "center"
     property bool carbonWorkspaceStyle: false
     property bool motionEnabled: false
+    property string positionOverride: ""
 
     readonly property string moduleName: String(entry && entry.id ? entry.id : "")
     readonly property var moduleSettings: entry && typeof entry === "object" ? entry : ({})
@@ -30,7 +32,7 @@ Item {
         return widgets && widgets[moduleName] ? widgets[moduleName].metadata : null;
     }
     readonly property bool needsFallback: !registryComponent && registryMetadata
-        && registryMetadata.firstParty && (adapter.isNotchHosted(moduleName) || moduleName === "omarchy.indicators")
+        && registryMetadata.firstParty && (adapter.isNotchHosted(moduleName) || moduleName === "omarchy.indicators" || moduleName === "omarchy.tray")
         && !!registryMetadata.sourceDir
     property var fallbackManifestEntry: null
     readonly property var activeItem: registryComponent ? widgetLoader.item : fallbackLoader.item
@@ -90,7 +92,7 @@ Item {
         readonly property color background: host.adapter.background
         readonly property color urgent: host.adapter.urgent
         readonly property string fontFamily: host.adapter.fontFamily
-        readonly property string position: host.adapter.position
+        readonly property string position: host.positionOverride || host.adapter.position
         readonly property bool vertical: host.adapter.vertical
         readonly property int barSize: host.adapter.barSize
         readonly property bool transparent: host.adapter.transparent
@@ -136,7 +138,8 @@ Item {
     FileView {
         id: fallbackManifest
         path: host.needsFallback ? host.registryMetadata.sourceDir
-            + (host.moduleName === "omarchy.indicators" ? "/Indicators.manifest.json" : "/manifest.json") : ""
+            + (host.moduleName === "omarchy.indicators" ? "/Indicators.manifest.json"
+                : host.moduleName === "omarchy.tray" ? "/Tray.manifest.json" : "/manifest.json") : ""
         onLoaded: {
             try {
                 const manifest = JSON.parse(text());

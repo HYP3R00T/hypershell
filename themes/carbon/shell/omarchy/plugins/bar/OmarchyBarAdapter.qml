@@ -1,3 +1,4 @@
+import "../../../hypershell"
 import QtQuick
 import Quickshell
 
@@ -163,17 +164,25 @@ QtObject {
         return null;
     }
 
-    function findKeyboardPanel(item, depth) {
+    function findKeyboardPanel(item, depth, visited) {
         if (!item) return null;
         const level = depth === undefined ? 0 : depth;
-        if (level > 4) return null;
+        const seen = visited || [];
+        if (level > 12 || seen.indexOf(item) !== -1) return null;
+        seen.push(item);
+        if (item.content !== undefined && item.contentWidth !== undefined
+                && item.open !== undefined && item.loadedContent !== undefined)
+            return item;
+
+        // Omarchy's weather and clock widgets put the panel inside a Loader.
+        // Loader.item is not reliably present in its data/children lists.
+        if (item.item) {
+            const loaded = findKeyboardPanel(item.item, level + 1, seen);
+            if (loaded) return loaded;
+        }
         const list = item.data || item.children || [];
         for (let i = 0; i < list.length; i++) {
-            const child = list[i];
-            if (!child) continue;
-            if (child.content !== undefined && child.contentWidth !== undefined && child.open !== undefined)
-                return child;
-            const nested = findKeyboardPanel(child, level + 1);
+            const nested = findKeyboardPanel(list[i], level + 1, seen);
             if (nested) return nested;
         }
         return null;

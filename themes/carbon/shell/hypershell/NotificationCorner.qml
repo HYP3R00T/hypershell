@@ -41,7 +41,8 @@ PanelWindow { // qmllint disable uncreatable-type
     onOpenChanged: requestSnapshot()
     readonly property bool previewOnly: !peek && !pinned && incomingKey !== ""
     readonly property string notificationDir: Quickshell.env("HOME") + "/.local/state/omarchy/notifications"
-    readonly property int maxListHeight: Math.max(100, Math.min(370, (targetScreen?.height ?? 800) - 80))
+    // Show up to ~2.5 notifications at once so extra history is visibly scrollable.
+    readonly property int maxListHeight: Math.max(100, Math.min(188, (targetScreen?.height ?? 800) - 80))
     readonly property int drawerWidth: Math.max(0, width - bezel - curveRadius)
     readonly property var entries: {
         const byKey = new Map();
@@ -163,6 +164,7 @@ PanelWindow { // qmllint disable uncreatable-type
     function clearNotices() {
         selectedKey = "";
         incomingKey = "";
+        liveRows = [];
         arrivalTimeout.stop();
         Quickshell.execDetached(["omarchy-shell", "notifications", "cornerClearAll"]);
     }

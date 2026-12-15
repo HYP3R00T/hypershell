@@ -1,3 +1,4 @@
+import "../../omarchy/plugins/bar"
 /* Tabler Filled icons
 MIT License
 

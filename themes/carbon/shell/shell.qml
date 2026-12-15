@@ -1,7 +1,8 @@
 //@ pragma UseQApplication
 
 import Quickshell
+import "hypershell" as Carbon
 
 ShellRoot {
-    CarbonShell {}
+    Carbon.CarbonShell {}
 }

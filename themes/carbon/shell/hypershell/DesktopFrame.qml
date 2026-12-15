@@ -13,6 +13,14 @@ PanelWindow { // qmllint disable uncreatable-type
     required property int bezel
     required property int frameRadius
     required property real bottomFrameRadius
+    property string dockPosition: "bottom"
+    property bool dockBarActive: true
+    property int dockBarThickness: 42
+
+    readonly property int topInset: bezel
+    readonly property int bottomInset: (dockBarActive && dockPosition === "bottom") ? dockBarThickness : bezel
+    readonly property int leftInset: (dockBarActive && dockPosition === "left") ? dockBarThickness : bezel
+    readonly property int rightInset: (dockBarActive && dockPosition === "right") ? dockBarThickness : bezel
 
     screen: frame.targetScreen
     visible: frame.themeActive
@@ -43,23 +51,23 @@ PanelWindow { // qmllint disable uncreatable-type
     }
 
     FrameShoulder {
-        x: frame.bezel
-        y: frame.bezel
+        x: frame.leftInset
+        y: frame.topInset
         width: frame.frameRadius
         mirrored: true
         paintColor: frame.frameColor
     }
 
     FrameShoulder {
-        x: parent.width - frame.bezel - width
-        y: frame.bezel
+        x: parent.width - frame.rightInset - width
+        y: frame.topInset
         width: frame.frameRadius
         paintColor: frame.frameColor
     }
 
     FrameShoulder {
-        x: frame.bezel
-        y: parent.height - frame.bezel - height
+        x: frame.leftInset
+        y: parent.height - frame.bottomInset - height
         width: frame.bottomFrameRadius
         visible: width > 0
         mirrored: true
@@ -68,8 +76,8 @@ PanelWindow { // qmllint disable uncreatable-type
     }
 
     FrameShoulder {
-        x: parent.width - frame.bezel - width
-        y: parent.height - frame.bezel - height
+        x: parent.width - frame.rightInset - width
+        y: parent.height - frame.bottomInset - height
         width: frame.bottomFrameRadius
         visible: width > 0
         inverted: true

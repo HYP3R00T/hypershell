@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../omarchy/plugins/bar"
 
 import QtQuick
 import ".."
@@ -80,6 +81,7 @@ FocusScope {
 
     onActiveChanged: {
         if (active) {
+            hostedPanelRetry.attempts = 0;
             refresh();
             syncHostedPanel();
         } else {
@@ -93,8 +95,10 @@ FocusScope {
     }
 
     onSelectedModuleChanged: {
-        if (active)
+        if (active) {
+            hostedPanelRetry.attempts = 0;
             syncHostedPanel();
+        }
         if (barAdapter && active)
             barAdapter.activeNotchModule = selectedModule;
     }
@@ -138,10 +142,8 @@ FocusScope {
             kp.contentRequested = true;
         const item = kp.loadedContent;
         if (!item) {
-            Qt.callLater(() => {
-                if (center.active && center.currentKeyboardPanel === kp)
-                    center.attachLoadedContent(kp);
-            });
+            if (center.active && center.currentKeyboardPanel === kp)
+                hostedPanelRetry.restart();
             return;
         }
         if (hostedContentItem !== item) {
@@ -166,6 +168,12 @@ FocusScope {
         if (!active || !target) {
             detachHostedContent();
             openPanelItem = null;
+            if (active && useOmarchyPanels)
+                hostedPanelRetry.restart();
+            return;
+        }
+        if (!kp) {
+            hostedPanelRetry.restart();
             return;
         }
         if (barAdapter)
@@ -174,6 +182,19 @@ FocusScope {
         if (typeof target.open === "function")
             target.open();
         openPanelItem = target;
+    }
+
+    // Lazy Omarchy widgets can finish loading after the notch opens. Retry for
+    // a bounded period instead of spinning the event loop indefinitely.
+    Timer {
+        id: hostedPanelRetry
+        property int attempts: 0
+        interval: 75
+        repeat: false
+        onTriggered: {
+            if (!center.active || attempts++ >= 40) return;
+            center.syncHostedPanel();
+        }
     }
 
     Connections {

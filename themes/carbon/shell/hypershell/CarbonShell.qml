@@ -4,6 +4,7 @@ import "top-panel" as TopPanelComponents
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Wayland
 
 Item {
     id: shell
@@ -61,6 +62,13 @@ Item {
     CarbonZoneMap {
         id: zoneMap
     }
+
+    // The notch's zone (bar.carbon.notch in shell.json) and the widgets that
+    // bar.layout moves into corner drawers with a "zone" key.
+    readonly property string notchZone: zoneMap.notchZone(shell.hostBarConfig)
+    readonly property var notchPlacement: zoneMap.configFor(notchZone)
+    readonly property var topLeftWidgets: notchZone === "topLeft" ? [] : zoneMap.widgetsForZone(shell.hostBarConfig, "topLeft")
+    readonly property var bottomLeftWidgets: notchZone === "bottomLeft" ? [] : zoneMap.widgetsForZone(shell.hostBarConfig, "bottomLeft")
 
     OmarchyBarAdapter {
         id: omarchyBarAdapter
@@ -120,34 +128,32 @@ Item {
     CornerZoneWindow {
         id: topLeftCorner
         targetScreen: shell.targetScreen
-        enabledForTheme: shell.themeActive && zoneMap.topLeft.module !== "notifications"
+        // An unassigned zone draws and opens nothing.
+        enabledForTheme: shell.themeActive && shell.topLeftWidgets.length > 0
         blockedByFullscreen: shell.underFullscreen
         motionEnabled: shell.motionEnabled
         themePalette: carbonPalette
         bezel: shell.bezel
         curveRadius: shell.frameRadius
         zoneId: "topLeft"
-        triggerMode: zoneMap.topLeft.triggerMode
-        title: zoneMap.topLeft.title
-        widgetIds: zoneMap.topLeft.widgetIds
+        triggerMode: zoneMap.configFor("topLeft").triggerMode
+        widgetIds: shell.topLeftWidgets
         barAdapter: omarchyBarAdapter
     }
 
     CornerZoneWindow {
         id: bottomLeftCorner
         targetScreen: shell.targetScreen
-        enabledForTheme: false
+        enabledForTheme: shell.themeActive && shell.bottomLeftWidgets.length > 0
         blockedByFullscreen: shell.underFullscreen
         motionEnabled: shell.motionEnabled
         themePalette: carbonPalette
         bezel: shell.bezel
         curveRadius: shell.frameRadius
         zoneId: "bottomLeft"
-        moduleName: zoneMap.bottomLeft.module
         bottomInset: (shell.dockBarActive && !shell.barHiddenByToggle && shell.dockPosition === "bottom") ? (shell.bottomBarHeight - shell.bezel) : 0
-        triggerMode: zoneMap.bottomLeft.triggerMode
-        title: zoneMap.bottomLeft.title
-        widgetIds: zoneMap.bottomLeft.widgetIds
+        triggerMode: zoneMap.configFor("bottomLeft").triggerMode
+        widgetIds: shell.bottomLeftWidgets
         barAdapter: omarchyBarAdapter
     }
 
@@ -232,7 +238,37 @@ Item {
         themePalette: carbonPalette
         timeLabel: Qt.formatTime(clock.date, "HH:mm")
         barAdapter: omarchyBarAdapter
-        triggerMode: zoneMap.topCenter.triggerMode
-        configuredWidgetIds: zoneMap.topCenter.widgetIds
+        edge: shell.notchPlacement.edge
+        align: shell.notchPlacement.align
+        triggerMode: zoneMap.configFor("topCenter").triggerMode
+        hiddenWidgetIds: shell.topLeftWidgets.concat(shell.bottomLeftWidgets)
+    }
+
+    // The top bezel, drawn here while the notch sits on another edge.
+    TopPanelComponents.TopBezel {
+        targetScreen: shell.targetScreen
+        themeActive: shell.themeActive && shell.notchPlacement.edge !== "top"
+        themePalette: carbonPalette
+        bezel: shell.bezel
+        frameRadius: shell.frameRadius
+        dockPosition: shell.dockPosition
+        dockBarActive: shell.dockBarActive && !shell.barHiddenByToggle
+        dockBarThickness: shell.bottomBarHeight
+        notifCutW: notificationCorner.bezelCutWidth
+    }
+
+    // Keeps windows clear of a notch on the bottom edge.
+    PanelWindow {
+        screen: shell.targetScreen
+        visible: shell.themeActive && shell.notchPlacement.edge === "bottom" && !shell.gapless
+        anchors { left: true; right: true; bottom: true }
+        implicitHeight: 1
+        color: "transparent"
+        exclusiveZone: 30
+        // Overlay, so Hyprland places it after the dock: a reserve placed
+        // first would push the dock up by its own height.
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "carbon-notch-reserve"
+        mask: Region {}
     }
 }

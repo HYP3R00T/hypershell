@@ -44,7 +44,16 @@ FocusScope {
     required property string timeLabel
     property OmarchyBarAdapter barAdapter: null
     property string triggerMode: "both"
-    property var configuredWidgetIds: []
+    // Widgets bar.layout moved to a corner drawer with a "zone" key.
+    property var hiddenWidgetIds: []
+    // The edge the notch hugs. On the bottom edge the header sits at the
+    // bottom and the rest opens upward, toward the screen centre.
+    property string edge: "top"
+    readonly property bool fromBottom: edge === "bottom"
+    // Carbon draws these natively (workspaces, clock, status icons) or
+    // elsewhere (tray and menu in the dock), so they stay out of the strip.
+    readonly property var nativeWidgetIds: ["omarchy.workspaces", "hyperoot.workspaces", "omarchy.tray", "omarchy.menu",
+        "omarchy.indicators", "omarchy.camera", "omarchy.system-update", "omarchy.keyboard-layout", "omarchy.clock"]
     property real availableHeight: 450
 
     readonly property bool useOmarchyWidgets: !!(barAdapter && barAdapter.barWidgetRegistry
@@ -69,27 +78,15 @@ FocusScope {
         const layout = barAdapter?.layoutConfig;
         if (!layout) return [];
         const out = [];
-        const seen = {};
-        const append = (regionName, list) => {
-            if (!Array.isArray(list)) return;
+        for (const regionName of ["centerBegin", "centerEnd", "right", "center", "left"]) {
+            const list = layout[regionName];
+            if (!Array.isArray(list)) continue;
             for (let i = 0; i < list.length; i++) {
                 const entry = list[i];
                 if (!entry || !entry.id) continue;
-                if (entry.id === "omarchy.workspaces" || entry.id === "omarchy.tray" || entry.id === "omarchy.menu" || entry.id === "omarchy.indicators" || entry.id === "omarchy.camera" || entry.id === "omarchy.system-update" || entry.id === "omarchy.keyboard-layout") continue;
-                if (configuredWidgetIds && configuredWidgetIds.length > 0 && configuredWidgetIds.indexOf(entry.id) === -1) continue;
-                seen[entry.id] = true;
+                if (nativeWidgetIds.indexOf(entry.id) !== -1) continue;
+                if (hiddenWidgetIds && hiddenWidgetIds.indexOf(entry.id) !== -1) continue;
                 out.push({ region: regionName, orderIndex: i, entry: entry });
-            }
-        };
-        append("centerBegin", layout.centerBegin);
-        append("centerEnd", layout.centerEnd);
-        append("right", layout.right);
-        append("center", layout.center);
-        if (configuredWidgetIds && configuredWidgetIds.length > 0) {
-            for (let i = 0; i < configuredWidgetIds.length; i++) {
-                const id = String(configuredWidgetIds[i] || "");
-                if (!id || id === "omarchy.indicators" || seen[id]) continue;
-                out.push({ region: "right", orderIndex: 100 + i, entry: { id: id } });
             }
         }
         return out;
@@ -210,6 +207,7 @@ FocusScope {
 
     AbstractButton {
         id: header
+        y: island.fromBottom ? island.height - height : 0
         width: parent.width
         height: 30
         padding: 0
@@ -388,7 +386,7 @@ FocusScope {
 
     Item {
         id: hoverStrip
-        anchors.top: header.bottom
+        y: island.fromBottom ? header.y - height : header.y + header.height
         anchors.left: parent.left
         anchors.right: parent.right
         height: (1 - island.controlsProgress) * island.hoverProgress * island.hoverStripHeight
@@ -509,10 +507,10 @@ FocusScope {
     }
 
     Item {
-        anchors.top: hoverStrip.bottom
+        y: island.fromBottom ? 0 : hoverStrip.y + hoverStrip.height
+        height: island.fromBottom ? hoverStrip.y : island.height - y
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
         clip: true
         opacity: Math.max(0, Math.min(1, (island.controlsProgress - 0.22) / 0.62))
         visible: opacity > 0
@@ -524,13 +522,13 @@ FocusScope {
             barAdapter: island.barAdapter
             indicatorSlot: island.indicatorWidgetSlot
             anchors.top: parent.top
-            anchors.topMargin: island.controlsTopInset
+            anchors.topMargin: island.fromBottom ? island.controlsBottomInset : island.controlsTopInset
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.leftMargin: 15
             anchors.rightMargin: 15
-            anchors.bottomMargin: island.controlsBottomInset
+            anchors.bottomMargin: island.fromBottom ? island.controlsTopInset : island.controlsBottomInset
             active: island.pinned
             onDismissRequested: island.dismiss()
             visible: island.controlsProgress > 0 && height > 5

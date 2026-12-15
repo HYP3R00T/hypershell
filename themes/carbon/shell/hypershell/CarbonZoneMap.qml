@@ -1,90 +1,62 @@
 import QtQuick
 
-// Declarative 6-zone layout map for Carbon.
-// Move modules or change triggerMode ("hover" | "click" | "both") here
-// without touching individual zone windows or positioning code.
+// Where Carbon's surfaces sit. Which widgets they show comes from Omarchy's
+// bar.layout in ~/.config/omarchy/shell.json, not from here:
+//
+// - The notch shows the bar.layout widgets. Its zone is bar.carbon.notch
+//   ("topCenter" unless set). It hugs that zone's edge and opens toward the
+//   middle of the screen.
+// - A widget entry with a "zone" key ("topLeft" or "bottomLeft") moves into
+//   that corner's drawer instead: omarchy bar set omarchy.weather zone topLeft
+// - A zone with nothing assigned draws and opens nothing.
 QtObject {
     id: zoneMap
 
-    // Top row: invisible edge/corner triggers (except topCenter's collapsed notch pill).
-    property var topLeft: ({
-        triggerMode: "both",
-        module: "placeholder",
-        title: "Top Left",
-        widgetIds: []
+    // Every zone, with the edge it hugs, where along that edge it sits, and
+    // how it opens ("hover" | "click" | "both" | "none").
+    readonly property var zones: ({
+        topLeft: { edge: "top", align: "start", triggerMode: "hover" },
+        topCenter: { edge: "top", align: "center", triggerMode: "both" },
+        topRight: { edge: "top", align: "end", triggerMode: "hover", module: "notifications" },
+        bottomLeft: { edge: "bottom", align: "start", triggerMode: "hover" },
+        bottomCenter: { edge: "bottom", align: "center", triggerMode: "none", module: "omarchy-dock" },
+        bottomRight: { edge: "bottom", align: "end", triggerMode: "none" }
     })
 
-    property var topCenter: ({
-        triggerMode: "both",
-        module: "notch",
-        title: "Control Notch",
-        hoverWidgetIds: ["omarchy.indicators", "omarchy.weather"],
-        widgetIds: [
-            "omarchy.weather",
-            "omarchy.agents",
-            "omarchy.elsewhen",
-            "omarchy.keyboard-layout",
-            "omarchy.camera",
-            "omarchy.mv7plus",
-            "omarchy.audio",
-            "omarchy.monitor",
-            "omarchy.bluetooth",
-            "omarchy.network",
-            "omarchy.power",
-            "omarchy.indicators",
-            "omarchy.system-update"
-        ]
-    })
-
-    property var topRight: ({
-        triggerMode: "hover",
-        module: "notifications",
-        title: "Notifications",
-        widgetIds: []
-    })
-
-    // Bottom row: Omarchy's dock owns the bottom center; left corner remains available.
-    property var bottomLeft: ({
-        triggerMode: "click",
-        module: "carbon-settings",
-        title: "Carbon Settings",
-        widgetIds: []
-    })
-
-    property var bottomCenter: ({
-        triggerMode: "none",
-        module: "omarchy-dock",
-        title: "Apps",
-        widgetIds: []
-    })
-
-    property var bottomRight: ({
-        triggerMode: "none",
-        module: "placeholder",
-        title: "Bottom Right",
-        widgetIds: []
-    })
+    // Corner drawers that can host widgets moved out of the notch.
+    readonly property var cornerZones: ["topLeft", "bottomLeft"]
 
     function configFor(zoneId) {
-        switch (String(zoneId || "")) {
-        case "topLeft": return topLeft;
-        case "topCenter": return topCenter;
-        case "topRight": return topRight;
-        case "bottomLeft": return bottomLeft;
-        case "bottomCenter": return bottomCenter;
-        case "bottomRight": return bottomRight;
-        default: return ({ triggerMode: "both", module: "placeholder", widgetIds: [] });
-        }
+        return zones[String(zoneId || "")] || { edge: "top", align: "center", triggerMode: "none" };
     }
 
     function zoneForModule(moduleName) {
         const target = String(moduleName || "");
-        const ids = ["topLeft", "topCenter", "topRight", "bottomLeft", "bottomCenter", "bottomRight"];
-        for (let i = 0; i < ids.length; i++) {
-            const cfg = configFor(ids[i]);
-            if (cfg && cfg.module === target)
-                return ids[i];
+        for (const id in zones) {
+            if (zones[id].module === target)
+                return id;
         }
         return "";
+    }
+
+    // The notch's zone from bar.carbon.notch, falling back to the top centre.
+    function notchZone(barConfig) {
+        const wanted = String(barConfig?.carbon?.notch || "topCenter");
+        return zones[wanted] ? wanted : "topCenter";
+    }
+
+    // The widget ids bar.layout assigns to a corner drawer with "zone".
+    function widgetsForZone(barConfig, zoneId) {
+        const layout = barConfig?.layout || ({});
+        const out = [];
+        for (const section of ["left", "centerBegin", "center", "centerEnd", "right"]) {
+            const entries = layout[section];
+            if (!Array.isArray(entries)) continue;
+            for (const entry of entries) {
+                if (entry && entry.id && String(entry.zone || "") === zoneId)
+                    out.push(String(entry.id));
+            }
+        }
+        return out;
     }
 }

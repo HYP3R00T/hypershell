@@ -322,7 +322,7 @@ PanelWindow { // qmllint disable uncreatable-type
             id: silhouette
             anchors.fill: parent
             visible: drawer.visible
-            preferredRendererType: Shape.GeometryRenderer
+            preferredRendererType: Shape.CurveRenderer
             transform: Scale {
                 origin.x: silhouette.width / 2
                 origin.y: silhouette.height / 2

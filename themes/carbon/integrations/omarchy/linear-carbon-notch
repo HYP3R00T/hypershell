@@ -76,9 +76,6 @@ if [[ "$theme" == carbon || "$theme" == linear-carbon ]]; then
     # An existing manual preview has no saved selection.
     save_previous_bar "$stock"
   fi
-  # Omarchy regenerates the theme's shell.toml on every theme set. Give its
-  # launcher, menus, popups, and notifications Carbon's shared fill again.
-  python3 "$HOME/.config/omarchy/plugins/$plugin/hypershell/carbon-surfaces.py" 9>&- || true
 else
   if [[ "$selected" == "$plugin" ]]; then
     wait_for_shell

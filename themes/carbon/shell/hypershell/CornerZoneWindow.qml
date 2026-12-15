@@ -128,7 +128,7 @@ PanelWindow { // qmllint disable uncreatable-type
             id: silhouette
             anchors.fill: parent
             visible: drawer.visible
-            preferredRendererType: Shape.GeometryRenderer
+            preferredRendererType: Shape.CurveRenderer
             transform: Scale {
                 origin.x: silhouette.width / 2
                 origin.y: silhouette.height / 2
@@ -205,27 +205,11 @@ PanelWindow { // qmllint disable uncreatable-type
             width: targetWidth * progress
             height: targetHeight * progress
 
-            Row {
+            // Empty zones stay empty: the drawer opens with no placeholder text.
+            Item {
                 id: hoverRow
-                visible: !zoneState.expandActive && zoneState.hoverProgress > 0.1
-                anchors.centerIn: parent
-                spacing: 8
-
-                Label {
-                    text: corner.title
-                    textFormat: Text.PlainText
-                    color: corner.themePalette.ink
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
-                    font.weight: Font.DemiBold
-                }
-                Label {
-                    text: zoneState.allowsClick ? "· click" : ""
-                    textFormat: Text.PlainText
-                    color: corner.themePalette.muted
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 10
-                }
+                implicitWidth: 0
+                implicitHeight: 0
             }
 
             Column {
@@ -234,15 +218,6 @@ PanelWindow { // qmllint disable uncreatable-type
                 anchors.fill: parent
                 anchors.margins: 12
                 spacing: 8
-
-                Label {
-                    text: corner.title
-                    textFormat: Text.PlainText
-                    color: corner.themePalette.ink
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
-                }
 
                 Flow {
                     width: Math.max(196, contentCol.width)
@@ -261,17 +236,6 @@ PanelWindow { // qmllint disable uncreatable-type
                             fixedEdge: corner.isRight ? "end" : "start"
                         }
                     }
-                }
-
-                Label {
-                    visible: !corner.useOmarchyWidgets || corner.widgetIds.length === 0
-                    text: "Empty zone · assign widgetIds in CarbonZoneMap.qml"
-                    textFormat: Text.PlainText
-                    color: corner.themePalette.muted
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
-                    wrapMode: Text.Wrap
-                    width: Math.max(196, contentCol.width)
                 }
             }
         }

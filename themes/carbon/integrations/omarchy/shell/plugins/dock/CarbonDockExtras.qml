@@ -26,30 +26,6 @@ Item {
     property bool trayExpanded: false
     property bool trayManageOpen: false
     property bool calendarOpen: false
-    property bool settingsOpen: false
-
-    IpcHandler {
-        target: "carbon-settings"
-        function toggle(): void {
-            extras.calendarOpen = false;
-            extras.trayManageOpen = false;
-            extras.settingsOpen = !extras.settingsOpen;
-        }
-    }
-
-    property string carbonPreset: "carbon"
-    property string carbonAccentOverride: ""
-    property real carbonFrameAlpha: 1.0
-    readonly property var carbonPresets: ({
-        carbon: ({ frame: "#090909", ink: "#ececec", accent: "#98b5d3" }),
-        nord: ({ frame: "#242933", ink: "#eceff4", accent: "#88c0d0" }),
-        dracula: ({ frame: "#1e1f29", ink: "#f8f8f2", accent: "#bd93f9" }),
-        catppuccin: ({ frame: "#11111b", ink: "#cdd6f4", accent: "#89b4fa" })
-    })
-    readonly property color carbonBaseFrame: (carbonPresets[carbonPreset] || carbonPresets.carbon).frame
-    readonly property color carbonFrameColor: Qt.rgba(carbonBaseFrame.r, carbonBaseFrame.g, carbonBaseFrame.b, carbonFrameAlpha)
-    readonly property color carbonInk: (carbonPresets[carbonPreset] || carbonPresets.carbon).ink
-    readonly property color carbonAccent: carbonAccentOverride || (carbonPresets[carbonPreset] || carbonPresets.carbon).accent
 
     property var pinnedTrayIds: []
     property var hiddenTrayIds: []
@@ -118,27 +94,6 @@ Item {
                     }
                 }
             } catch (_) {}
-        }
-    }
-
-    FileView {
-        path: Quickshell.env("HOME") + "/.config/omarchy/hypershell-carbon.json"
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: {
-            try {
-                const cfg = JSON.parse(text());
-                extras.carbonPreset = String(cfg?.preset || "carbon");
-                extras.carbonAccentOverride = String(cfg?.accent || "");
-                const alpha = Number(cfg?.frameAlpha);
-                extras.carbonFrameAlpha = isNaN(alpha) ? 1.0 : Math.max(0.0, Math.min(1.0, alpha));
-            } catch (_) {}
-        }
-        onLoadFailed: {
-            extras.carbonPreset = "carbon";
-            extras.carbonAccentOverride = "";
-            extras.carbonFrameAlpha = 1.0;
         }
     }
 
@@ -214,36 +169,6 @@ Item {
                     trayMenuAnchor.open();
                 }
             }
-        }
-    }
-
-    // Bottom-left / top-left icon-only Carbon Settings trigger
-    ExtraButton {
-        id: settingsTriggerBtn
-        visible: extras.carbonActive
-        width: 32
-        height: 32
-        selected: extras.settingsOpen
-        x: extras.vertical ? Math.round((parent.width - width) / 2) : 8
-        y: extras.vertical ? 8 : Math.round((parent.height - height) / 2)
-        Accessible.name: "Carbon Settings"
-        contentItem: Item {
-            anchors.fill: parent
-            Text {
-                anchors.centerIn: parent
-                anchors.horizontalCenterOffset: -0.5
-                renderType: Text.CurveRendering
-                text: "󰒓"
-                textFormat: Text.PlainText
-                color: extras.settingsOpen ? extras.carbonAccent : extras.carbonInk
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: Math.round(15 * Commons.Style.fontScale)
-            }
-        }
-        onClicked: {
-            extras.calendarOpen = false;
-            extras.trayManageOpen = false;
-            extras.settingsOpen = !extras.settingsOpen;
         }
     }
 
@@ -582,55 +507,6 @@ Item {
                         }
                     }
                 }
-            }
-        }
-    }
-
-    // Centered Frameshell-style Carbon Settings modal
-    PanelWindow { // qmllint disable uncreatable-type
-        id: settingsPopup
-        screen: extras.dockWindow ? extras.dockWindow.screen : null
-        visible: extras.settingsOpen && extras.carbonActive
-        anchors { left: true; right: true; top: true; bottom: true }
-        exclusionMode: ExclusionMode.Ignore
-        // Below the 0.25 blur threshold: only the Settings card is blurred.
-        color: Qt.rgba(0, 0, 0, 0.20)
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "hypershell-carbon-settings"
-        WlrLayershell.keyboardFocus: extras.settingsOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-        mask: Region {
-            width: settingsPopup.visible ? settingsPopup.width : 0
-            height: settingsPopup.visible ? settingsPopup.height : 0
-        }
-
-        onVisibleChanged: if (visible) settingsCard.forceActiveFocus()
-
-        MouseArea {
-            anchors.fill: parent
-            onClicked: mouse => {
-                const pt = mapToItem(settingsCard, mouse.x, mouse.y);
-                if (pt.x < 0 || pt.y < 0 || pt.x > settingsCard.width || pt.y > settingsCard.height)
-                    extras.settingsOpen = false;
-            }
-        }
-
-        Rectangle {
-            id: settingsCard
-            focus: true
-            Keys.onEscapePressed: extras.settingsOpen = false
-            anchors.centerIn: parent
-            width: Math.min(772, Math.max(420, parent.width - 64))
-            height: Math.min(532, Math.max(360, parent.height - 120))
-            radius: 14
-            color: extras.carbonFrameColor
-            border.width: 1
-            border.color: Commons.Color.popups.border
-
-            CarbonSettingsPanel {
-                id: settingsPanel
-                anchors.fill: parent
-                anchors.margins: 16
-                onDismissRequested: extras.settingsOpen = false
             }
         }
     }

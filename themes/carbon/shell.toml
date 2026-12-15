@@ -1,7 +1,8 @@
 [bar]
-background = "#141416"
-text = "#ececf0"
-active = "#e48791"
+background = "#090909"
+background-alpha = 1.0
+text = "#ececec"
+active = "#db9191"
 
 [hyprland]
 active-border = "#666666"

@@ -135,7 +135,7 @@ Item {
     CornerZoneWindow {
         id: bottomLeftCorner
         targetScreen: shell.targetScreen
-        enabledForTheme: shell.themeActive && zoneMap.bottomLeft.module !== "notifications"
+        enabledForTheme: false
         blockedByFullscreen: shell.underFullscreen
         motionEnabled: shell.motionEnabled
         themePalette: carbonPalette

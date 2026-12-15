@@ -29,6 +29,7 @@ patch --batch --forward --fuzz=0 -d "$stage/dock" -p1 <"$integration_dir/shell/p
 patch --batch --forward --fuzz=0 -d "$stage/dock" -p1 <"$integration_dir/shell/plugins/dock/floating-dock.patch"
 patch --batch --forward --fuzz=0 -d "$stage/dock" -p1 <"$integration_dir/shell/plugins/dock/extended-dock.patch"
 cp "$integration_dir/../../shell/hypershell/PanelReveal.qml" "$stage/dock/"
+cp "$integration_dir/../../shell/hypershell/CarbonSettingsPanel.qml" "$stage/dock/"
 cp "$integration_dir/shell/plugins/dock/CarbonDockExtras.qml" "$stage/dock/"
 
 if $check_only; then

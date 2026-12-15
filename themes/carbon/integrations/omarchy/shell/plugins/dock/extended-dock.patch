@@ -55,8 +55,8 @@
 -    height: window.vertical ? body.height + past * 2 : window.slotSize - inset * 2
 +    color: window.carbonExtended
 +      ? (window.dock && window.dock.background === "none" ? "transparent"
-+        : window.dock && window.dock.background === "glassy" ? Util.alpha(Commons.Color.bar.background, 0.55)
-+        : Commons.Color.bar.background)
++        : window.dock && window.dock.background === "glassy" ? Util.alpha(dockExtras.carbonBaseFrame, 0.55)
++        : dockExtras.carbonFrameColor)
 +      : Util.alpha(Commons.Color.background, 0.35)
 +    radius: window.carbonExtended ? 0 : Math.round(window.slotSize * 0.2)
 +    x: window.carbonExtended

@@ -278,7 +278,7 @@ FocusScope {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(3, workspaceMarks.pitch)
                         height: entry?.active ? island.statusHeight : 3
-                        color: entry?.active ? island.ink
+                        color: entry?.active ? island.themePalette.accent
                             : Qt.tint(island.frameColor, Qt.rgba(island.muted.r, island.muted.g, island.muted.b,
                                 entry?.occupied ? 0.48 : 0.3))
                         radius: 2

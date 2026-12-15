@@ -65,8 +65,8 @@ PanelWindow { // qmllint disable uncreatable-type
     visible: enabledForTheme && !!targetScreen && !blockedByFullscreen
     onVisibleChanged: if (!visible) zoneState.dismiss()
     anchors { top: corner.isTop; bottom: !corner.isTop; left: !corner.isRight; right: corner.isRight }
-    implicitWidth: Math.min(340 + bezel + curveRadius, targetScreen?.width ?? 340)
-    implicitHeight: Math.min(340 + bezel + bottomInset + curveRadius, targetScreen?.height ?? 340)
+    implicitWidth: Math.min(580 + bezel + curveRadius, targetScreen?.width ?? 580)
+    implicitHeight: Math.min(440 + bezel + bottomInset + curveRadius, targetScreen?.height ?? 440)
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Top
@@ -263,15 +263,8 @@ PanelWindow { // qmllint disable uncreatable-type
                     }
                 }
 
-                CarbonSettingsPanel {
-                    id: settingsPanel
-                    visible: corner.moduleName === "carbon-settings"
-                    themePalette: corner.themePalette
-                    onDismissRequested: zoneState.dismiss()
-                }
-
                 Label {
-                    visible: corner.moduleName !== "carbon-settings" && (!corner.useOmarchyWidgets || corner.widgetIds.length === 0)
+                    visible: !corner.useOmarchyWidgets || corner.widgetIds.length === 0
                     text: "Empty zone · assign widgetIds in CarbonZoneMap.qml"
                     textFormat: Text.PlainText
                     color: corner.themePalette.muted

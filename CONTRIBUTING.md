@@ -61,9 +61,7 @@ stops at `In Review`; it never merges, enables auto-merge, marks the issue `Done
 or worktree.
 
 These workflows require a trusted checkout, authenticated GitHub CLI access, one unambiguous configured Project,
-and collaborator permission to push. They are not the fork contribution path for external contributors. Read
-[the issue delivery standard](.agents/skills/issue-to-pr/references/delivery-standard.md) for the authority boundaries and hosted
-setup requirements.
+and collaborator permission to push. They are not the fork contribution path for external contributors.
 
 ## Set up the project
 

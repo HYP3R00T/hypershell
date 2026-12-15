@@ -3,7 +3,6 @@
 ## What to read
 
 - Start with the [development guide](docs/development.md) for tooling, checks, and documentation maintenance.
-- For Carbon, read the [theme guide](themes/carbon/README.md) before changing theme files, Quickshell surfaces, or Omarchy integrations.
 - For the website, read the [website README](website/README.md) and inspect the affected Astro pages and TypeScript.
 - Use the [design index](docs/designs/SITEMAP.md) to find relevant designs and their status. Follow the closest applicable `AGENTS.md`.
 

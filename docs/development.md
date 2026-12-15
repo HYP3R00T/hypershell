@@ -23,7 +23,7 @@ Read the affected source and [design](designs/SITEMAP.md). Keep the change focus
 - For Markdown, run `rumdl check PATH …` and verify links and headings.
 - For Bash, run `shellcheck PATH …`.
 - For the website, run `pnpm check` and `pnpm build` from `website/`.
-- For Carbon shell behavior, exercise the affected surface in Omarchy. Check startup and theme switching when relevant.
+- For theme or shell behavior, exercise the affected surface in Omarchy. Check startup and theme switching when relevant.
 
 [Prek's configuration](../.pre-commit-config.yaml) defines the hooks. Some fix whitespace and line endings, so review the diff after running them. Commitizen checks commit messages.
 
@@ -31,9 +31,9 @@ Read the affected source and [design](designs/SITEMAP.md). Keep the change focus
 
 Run `mise exec -- pnpm --dir website install --frozen-lockfile` to install dependencies. Run `mise run site` to open the preview. Use `mise run biome` to apply Biome fixes or `mise run dicon -- ICON` to add an SVGRepo icon. [Website CI](../.github/workflows/website.yml) checks and builds the site and deploys from `main`.
 
-## Carbon and Omarchy
+## Omarchy
 
-Follow the [Carbon guide](../themes/carbon/README.md) to install and preview the theme. The [shell design](designs/carbon-shell.md#find-the-current-code) maps the QML and integrations. Applying Carbon changes the active desktop. See the [wallpaper instructions](../README.md#install-standalone-wallpapers) for standalone wallpapers.
+Applying a theme from this repository changes the active desktop. See the [wallpaper instructions](../README.md#install-standalone-wallpapers) for standalone wallpapers.
 
 ## Designs and documentation
 

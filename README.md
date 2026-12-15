@@ -10,31 +10,7 @@ Run `mise run site` to open the [interactive website preview](website/).
 
 ## Themes
 
-[**Carbon**](themes/carbon/) pairs charcoal surfaces with blue accents and
-muted syntax colors.
-It includes a matching wallpaper and colors for the shell, Hyprland, the
-terminal, and Chromium-family browsers.
-
-![Carbon desktop preview](themes/carbon/carbon.webp)
-
-### Install Carbon
-
-Follow the [Carbon installation guide](themes/carbon/README.md) to apply the theme
-and enable the optional desktop panels.
-
-### Develop Carbon locally
-
-From the repository root, link the theme into Omarchy's theme directory. If
-that destination already contains a theme folder, move it aside first.
-
-```sh
-mkdir -p "$HOME/.config/omarchy/themes"
-ln -sT "$PWD/themes/carbon" "$HOME/.config/omarchy/themes/carbon"
-```
-
-Edit the files in `themes/carbon/` and run `omarchy theme set "Carbon"`
-to preview your changes. Omarchy rebuilds its active theme when you run that
-command, including the generated application colors and wallpaper.
+No themes are published yet. Each theme will live in its own folder under `themes/`.
 
 ## Install standalone wallpapers
 

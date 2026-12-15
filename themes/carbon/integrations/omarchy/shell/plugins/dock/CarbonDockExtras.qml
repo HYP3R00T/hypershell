@@ -11,8 +11,9 @@ import Quickshell.Wayland
 import qs.Commons as Commons
 import "/usr/share/omarchy/shell/plugins/panels/clock/Model.js" as ClockModel
 
-// Carbon extended-dock extras: system tray drawer and date/calendar trigger
-// embedded directly inside DockWindow's extended bar strip.
+// Carbon extended-dock extras: system tray drawer (with Pin/Hide management),
+// and date/calendar trigger (with format cycling and timezone picker) embedded
+// directly inside DockWindow's extended bar strip.
 Item {
     id: extras
 
@@ -23,9 +24,78 @@ Item {
 
     property bool carbonActive: false
     property bool trayExpanded: false
+    property bool trayManageOpen: false
     property bool calendarOpen: false
 
-    readonly property var trayItems: SystemTray.items.values.filter(item => item.status !== Status.Passive)
+    property var pinnedTrayIds: []
+    property var hiddenTrayIds: []
+    property int formatIndex: 0
+    readonly property var horizontalFormats: ["ddd d MMM", "d MMMM 'W'ww yyyy", "yyyy-MM-dd", "ddd HH:mm"]
+    readonly property var verticalFormats: ["dd\nMMM", "HH\n—\nmm", "'W'ww\ndd"]
+
+    function trayKey(item) {
+        return String(item?.id || item?.title || "");
+    }
+
+    function formattedDate(date, fmt) {
+        const week = ClockModel.isoWeekLiteral(date.getFullYear(), date.getMonth(), date.getDate());
+        return Qt.locale().toString(date, String(fmt).replace(/ww/g, week));
+    }
+
+    readonly property var allTrayItems: SystemTray.items.values.filter(item => item.status !== Status.Passive)
+    readonly property var pinnedItems: allTrayItems.filter(item => pinnedTrayIds.includes(trayKey(item)))
+    readonly property var drawerItems: allTrayItems.filter(item => {
+        const k = trayKey(item);
+        return !pinnedTrayIds.includes(k) && !hiddenTrayIds.includes(k);
+    })
+
+    function setTrayPref(key, mode) {
+        let pinned = pinnedTrayIds.filter(x => x !== key);
+        let hidden = hiddenTrayIds.filter(x => x !== key);
+        if (mode === "pin" && !pinnedTrayIds.includes(key)) pinned.push(key);
+        else if (mode === "hide" && !hiddenTrayIds.includes(key)) hidden.push(key);
+        pinnedTrayIds = pinned;
+        hiddenTrayIds = hidden;
+        const script = [
+            "import json, pathlib, sys",
+            "p = pathlib.Path.home() / '.config/omarchy/shell.json'",
+            "d = json.loads(p.read_text())",
+            "pinned, hidden = json.loads(sys.argv[1]), json.loads(sys.argv[2])",
+            "for r in d.get('bar', {}).get('layout', {}).values():",
+            "  if isinstance(r, list):",
+            "    for e in r:",
+            "      if isinstance(e, dict) and e.get('id') == 'omarchy.tray':",
+            "        e['pinned'] = pinned",
+            "        e['hidden'] = hidden",
+            "p.write_text(json.dumps(d, indent=2) + '\\n')"
+        ].join("\n");
+        traySaveProc.command = ["python3", "-c", script, JSON.stringify(pinned), JSON.stringify(hidden)];
+        traySaveProc.running = true;
+    }
+
+    Process { id: traySaveProc }
+
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/omarchy/shell.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const cfg = JSON.parse(text());
+                const layout = cfg?.bar?.layout || ({});
+                for (const region of Object.values(layout)) {
+                    if (!Array.isArray(region)) continue;
+                    const tray = region.find(e => e && e.id === "omarchy.tray");
+                    if (tray) {
+                        extras.pinnedTrayIds = Array.isArray(tray.pinned) ? tray.pinned.map(String) : [];
+                        extras.hiddenTrayIds = Array.isArray(tray.hidden) ? tray.hidden.map(String) : [];
+                        break;
+                    }
+                }
+            } catch (_) {}
+        }
+    }
 
     FileView {
         path: Quickshell.env("HOME") + "/.local/state/omarchy/current/theme.name"
@@ -62,6 +132,46 @@ Item {
         }
     }
 
+    component TrayIconButton: ExtraButton {
+        id: iconBtn
+        required property var modelData
+        width: 28
+        height: 28
+        Accessible.name: modelData.title || modelData.id || "Tray icon"
+        contentItem: Item {
+            Image {
+                readonly property int px: Math.round(width * Screen.devicePixelRatio)
+                anchors.centerIn: parent
+                width: 16
+                height: 16
+                sourceSize: Qt.size(px, px)
+                source: iconBtn.modelData.icon
+                fillMode: Image.PreserveAspectFit
+            }
+        }
+        onClicked: {
+            if (modelData.onlyMenu && modelData.menu) {
+                trayMenuAnchor.menu = modelData.menu;
+                trayMenuAnchor.anchor.item = iconBtn;
+                trayMenuAnchor.open();
+            } else {
+                modelData.activate();
+            }
+        }
+        TapHandler {
+            acceptedButtons: Qt.RightButton | Qt.MiddleButton
+            onTapped: (_, button) => {
+                if (button === Qt.MiddleButton) {
+                    iconBtn.modelData.secondaryActivate();
+                } else if (iconBtn.modelData.menu) {
+                    trayMenuAnchor.menu = iconBtn.modelData.menu;
+                    trayMenuAnchor.anchor.item = iconBtn;
+                    trayMenuAnchor.open();
+                }
+            }
+        }
+    }
+
     // Horizontal layout (bottom / top)
     Row {
         id: horizontalRow
@@ -73,9 +183,9 @@ Item {
 
         Item {
             id: hTrayBox
-            visible: extras.trayItems.length > 0
+            visible: extras.allTrayItems.length > 0
             height: 32
-            width: hChevron.width + hTrayList.width
+            width: hChevron.width + hTrayList.width + hPinnedList.width
             anchors.verticalCenter: parent.verticalCenter
 
             ExtraButton {
@@ -85,7 +195,14 @@ Item {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 Accessible.name: extras.trayExpanded ? "Hide system tray" : "Show system tray"
-                onClicked: extras.trayExpanded = !extras.trayExpanded
+                onClicked: if (extras.drawerItems.length > 0) extras.trayExpanded = !extras.trayExpanded
+                TapHandler {
+                    acceptedButtons: Qt.RightButton
+                    onTapped: {
+                        extras.calendarOpen = false;
+                        extras.trayManageOpen = !extras.trayManageOpen;
+                    }
+                }
                 contentItem: Item {
                     Shape {
                         anchors.centerIn: parent
@@ -109,55 +226,27 @@ Item {
 
             ListView {
                 id: hTrayList
-                anchors.right: parent.right
+                anchors.right: hPinnedList.left
                 anchors.verticalCenter: parent.verticalCenter
                 readonly property int extent: 28
-                width: extras.trayExpanded ? extras.trayItems.length * extent : 0
+                width: extras.trayExpanded ? extras.drawerItems.length * extent : 0
                 height: extent
                 clip: true
                 orientation: ListView.Horizontal
                 layoutDirection: Qt.RightToLeft
                 interactive: false
-                model: extras.trayItems
+                model: extras.drawerItems
                 Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                delegate: ExtraButton {
-                    id: hItem
-                    required property var modelData
-                    width: hTrayList.extent
-                    height: hTrayList.extent
-                    Accessible.name: modelData.title || modelData.id || "Tray icon"
-                    contentItem: Item {
-                        Image {
-                            readonly property int px: Math.round(width * Screen.devicePixelRatio)
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            sourceSize: Qt.size(px, px)
-                            source: hItem.modelData.icon
-                            fillMode: Image.PreserveAspectFit
-                        }
-                    }
-                    onClicked: {
-                        if (modelData.onlyMenu && modelData.menu) {
-                            trayMenuAnchor.menu = modelData.menu;
-                            trayMenuAnchor.anchor.item = hItem;
-                            trayMenuAnchor.open();
-                        } else {
-                            modelData.activate();
-                        }
-                    }
-                    TapHandler {
-                        acceptedButtons: Qt.RightButton | Qt.MiddleButton
-                        onTapped: (_, button) => {
-                            if (button === Qt.MiddleButton) {
-                                hItem.modelData.secondaryActivate();
-                            } else if (hItem.modelData.menu) {
-                                trayMenuAnchor.menu = hItem.modelData.menu;
-                                trayMenuAnchor.anchor.item = hItem;
-                                trayMenuAnchor.open();
-                            }
-                        }
-                    }
+                delegate: TrayIconButton {}
+            }
+
+            Row {
+                id: hPinnedList
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                Repeater {
+                    model: extras.pinnedItems
+                    delegate: TrayIconButton {}
                 }
             }
         }
@@ -168,18 +257,30 @@ Item {
             height: 32
             selected: extras.calendarOpen
             anchors.verticalCenter: parent.verticalCenter
-            Accessible.name: "Toggle calendar"
+            Accessible.name: "Toggle calendar (right-click format, middle-click timezone)"
             contentItem: Text {
                 id: hDateText
                 renderType: Text.CurveRendering
-                text: Qt.locale().toString(clock.date, "ddd d MMM")
+                text: extras.formattedDate(clock.date, extras.horizontalFormats[extras.formatIndex % extras.horizontalFormats.length])
                 textFormat: Text.PlainText
                 color: Commons.Color.foreground
                 font.pixelSize: 12
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
             }
-            onClicked: extras.calendarOpen = !extras.calendarOpen
+            onClicked: {
+                extras.trayManageOpen = false;
+                extras.calendarOpen = !extras.calendarOpen;
+            }
+            TapHandler {
+                acceptedButtons: Qt.RightButton | Qt.MiddleButton
+                onTapped: (_, button) => {
+                    if (button === Qt.RightButton)
+                        extras.formatIndex = (extras.formatIndex + 1) % extras.horizontalFormats.length;
+                    else
+                        Quickshell.execDetached(["omarchy-menu-timezone"]);
+                }
+            }
         }
     }
 
@@ -194,9 +295,9 @@ Item {
 
         Item {
             id: vTrayBox
-            visible: extras.trayItems.length > 0
+            visible: extras.allTrayItems.length > 0
             width: 32
-            height: vChevron.height + vTrayList.height
+            height: vChevron.height + vTrayList.height + vPinnedList.height
             anchors.horizontalCenter: parent.horizontalCenter
 
             ExtraButton {
@@ -206,7 +307,14 @@ Item {
                 anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
                 Accessible.name: extras.trayExpanded ? "Hide system tray" : "Show system tray"
-                onClicked: extras.trayExpanded = !extras.trayExpanded
+                onClicked: if (extras.drawerItems.length > 0) extras.trayExpanded = !extras.trayExpanded
+                TapHandler {
+                    acceptedButtons: Qt.RightButton
+                    onTapped: {
+                        extras.calendarOpen = false;
+                        extras.trayManageOpen = !extras.trayManageOpen;
+                    }
+                }
                 contentItem: Item {
                     Shape {
                         anchors.centerIn: parent
@@ -230,54 +338,26 @@ Item {
 
             ListView {
                 id: vTrayList
-                anchors.bottom: parent.bottom
+                anchors.bottom: vPinnedList.top
                 anchors.horizontalCenter: parent.horizontalCenter
                 readonly property int extent: 28
                 width: extent
-                height: extras.trayExpanded ? extras.trayItems.length * extent : 0
+                height: extras.trayExpanded ? extras.drawerItems.length * extent : 0
                 clip: true
                 orientation: ListView.Vertical
                 interactive: false
-                model: extras.trayItems
+                model: extras.drawerItems
                 Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                delegate: ExtraButton {
-                    id: vItem
-                    required property var modelData
-                    width: vTrayList.extent
-                    height: vTrayList.extent
-                    Accessible.name: modelData.title || modelData.id || "Tray icon"
-                    contentItem: Item {
-                        Image {
-                            readonly property int px: Math.round(width * Screen.devicePixelRatio)
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            sourceSize: Qt.size(px, px)
-                            source: vItem.modelData.icon
-                            fillMode: Image.PreserveAspectFit
-                        }
-                    }
-                    onClicked: {
-                        if (modelData.onlyMenu && modelData.menu) {
-                            trayMenuAnchor.menu = modelData.menu;
-                            trayMenuAnchor.anchor.item = vItem;
-                            trayMenuAnchor.open();
-                        } else {
-                            modelData.activate();
-                        }
-                    }
-                    TapHandler {
-                        acceptedButtons: Qt.RightButton | Qt.MiddleButton
-                        onTapped: (_, button) => {
-                            if (button === Qt.MiddleButton) {
-                                vItem.modelData.secondaryActivate();
-                            } else if (vItem.modelData.menu) {
-                                trayMenuAnchor.menu = vItem.modelData.menu;
-                                trayMenuAnchor.anchor.item = vItem;
-                                trayMenuAnchor.open();
-                            }
-                        }
-                    }
+                delegate: TrayIconButton {}
+            }
+
+            Column {
+                id: vPinnedList
+                anchors.bottom: parent.bottom
+                anchors.horizontalCenter: parent.horizontalCenter
+                Repeater {
+                    model: extras.pinnedItems
+                    delegate: TrayIconButton {}
                 }
             }
         }
@@ -288,10 +368,10 @@ Item {
             height: 36
             selected: extras.calendarOpen
             anchors.horizontalCenter: parent.horizontalCenter
-            Accessible.name: "Toggle calendar"
+            Accessible.name: "Toggle calendar (right-click format, middle-click timezone)"
             contentItem: Text {
                 renderType: Text.CurveRendering
-                text: Qt.locale().toString(clock.date, "dd\nMMM")
+                text: extras.formattedDate(clock.date, extras.verticalFormats[extras.formatIndex % extras.verticalFormats.length])
                 textFormat: Text.PlainText
                 color: Commons.Color.foreground
                 font.pixelSize: 10
@@ -299,13 +379,132 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
             }
-            onClicked: extras.calendarOpen = !extras.calendarOpen
+            onClicked: {
+                extras.trayManageOpen = false;
+                extras.calendarOpen = !extras.calendarOpen;
+            }
+            TapHandler {
+                acceptedButtons: Qt.RightButton | Qt.MiddleButton
+                onTapped: (_, button) => {
+                    if (button === Qt.RightButton)
+                        extras.formatIndex = (extras.formatIndex + 1) % extras.verticalFormats.length;
+                    else
+                        Quickshell.execDetached(["omarchy-menu-timezone"]);
+                }
+            }
         }
     }
 
     QsMenuAnchor {
         id: trayMenuAnchor
         anchor.window: extras.dockWindow
+    }
+
+    // Tray Pin/Hide management popup
+    PanelWindow { // qmllint disable uncreatable-type
+        id: trayManagePopup
+        screen: extras.dockWindow ? extras.dockWindow.screen : null
+        visible: extras.trayManageOpen && extras.carbonActive
+        anchors { left: true; right: true; top: true; bottom: true }
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "hypershell-dock-tray-manage"
+        WlrLayershell.keyboardFocus: extras.trayManageOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        mask: Region {
+            width: trayManagePopup.visible ? trayManagePopup.width : 0
+            height: trayManagePopup.visible ? trayManagePopup.height : 0
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: mouse => {
+                const pt = mapToItem(manageCard, mouse.x, mouse.y);
+                if (pt.x < 0 || pt.y < 0 || pt.x > manageCard.width || pt.y > manageCard.height)
+                    extras.trayManageOpen = false;
+            }
+        }
+
+        Rectangle {
+            id: manageCard
+            focus: true
+            Keys.onEscapePressed: extras.trayManageOpen = false
+            width: 280
+            height: Math.min(360, manageCol.implicitHeight + 24)
+            radius: 10
+            color: Commons.Color.popups.background
+            border.width: 1
+            border.color: Commons.Color.popups.border
+            x: extras.position === "left" ? extras.barThickness + 8
+                : extras.position === "right" ? parent.width - extras.barThickness - width - 8
+                : parent.width - width - 12
+            y: extras.position === "top" ? extras.barThickness + 8
+                : parent.height - (extras.vertical ? 12 : extras.barThickness + 8) - height
+
+            ColumnLayout {
+                id: manageCol
+                anchors { left: parent.left; right: parent.right; top: parent.top }
+                anchors.margins: 12
+                spacing: 8
+
+                Text {
+                    text: "System Tray"
+                    color: Commons.Color.foreground
+                    font.pixelSize: 13
+                    font.weight: Font.Medium
+                }
+
+                Repeater {
+                    model: extras.allTrayItems
+                    delegate: RowLayout {
+                        id: trayRow
+                        required property var modelData
+                        readonly property string key: extras.trayKey(modelData)
+                        readonly property bool isPinned: extras.pinnedTrayIds.includes(key)
+                        readonly property bool isHidden: extras.hiddenTrayIds.includes(key)
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        Image {
+                            width: 16; height: 16
+                            source: trayRow.modelData.icon
+                            fillMode: Image.PreserveAspectFit
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: trayRow.modelData.title || trayRow.modelData.id || "App"
+                            color: Commons.Color.foreground
+                            font.pixelSize: 12
+                            elide: Text.ElideRight
+                        }
+                        ExtraButton {
+                            width: 44; height: 24
+                            selected: trayRow.isPinned
+                            contentItem: Text {
+                                text: trayRow.isPinned ? "Pinned" : "Pin"
+                                font.pixelSize: 11
+                                color: trayRow.isPinned ? Commons.Color.accent : Commons.Color.foreground
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+                            onClicked: extras.setTrayPref(trayRow.key, trayRow.isPinned ? "normal" : "pin")
+                        }
+                        ExtraButton {
+                            width: 44; height: 24
+                            selected: trayRow.isHidden
+                            contentItem: Text {
+                                text: trayRow.isHidden ? "Hidden" : "Hide"
+                                font.pixelSize: 11
+                                color: trayRow.isHidden ? Commons.Color.accent : Commons.Color.foreground
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+                            onClicked: extras.setTrayPref(trayRow.key, trayRow.isHidden ? "normal" : "hide")
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // Calendar popup anchored to whichever edge the extended dock sits on.

@@ -1,5 +1,5 @@
---- a/DockWindow.qml	2026-12-15 17:50:28.640852448 +0530
-+++ b/DockWindow.qml	2026-12-15 17:50:28.700147447 +0530
+--- a/DockWindow.qml	2026-12-15 18:16:10.574203260 +0530
++++ b/DockWindow.qml	2026-12-15 18:16:10.606551729 +0530
 @@ -64,7 +64,9 @@
    // An auto dock is glassy once its workspace has a window, and clear on
    // the wallpaper of an empty one.
@@ -110,3 +110,51 @@
 
      HoverHandler {
        id: bodyHover
+@@ -543,8 +576,9 @@
+     Grid {
+       id: slots
+       anchors.centerIn: parent
+-      columns: window.vertical ? 1 : appRepeater.count + 1
++      columns: window.vertical ? 1 : appRepeater.count + (window.carbonExtended ? 2 : 1)
+
++      OmarchyMenuSlot {}
+       AppsSlot {}
+
+       Repeater {
+@@ -577,6 +611,37 @@
+     }
+   }
+
++  component OmarchyMenuSlot: Slot {
++    id: omarchyMenuSlot
++    visible: window.carbonExtended
++    width: visible ? (window.slotSize + window.leftInset) : 0
++    height: visible ? (window.slotSize + window.topInset) : 0
++    mouse.onClicked: function(event) {
++      window.closeMenu()
++      if (event.button === Qt.RightButton) Util.execDetached("xdg-terminal-exec")
++      else Util.execDetached('omarchy-shell shell toggle omarchy.menu \x27{"menu":"root"}\x27')
++    }
++
++    Item {
++      x: window.leftInset + window.iconInset
++      y: window.topInset + window.iconInset
++      width: window.iconSize
++      height: window.iconSize
++      scale: omarchyMenuSlot.hovered ? 1.15 : 1
++      transformOrigin: window.popOrigin
++
++      Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
++
++      Text {
++        anchors.centerIn: parent
++        text: "\ue900"
++        font.family: "omarchy"
++        font.pixelSize: Math.round(window.iconSize * 0.78)
++        color: Commons.Color.bar.text
++      }
++    }
++  }
++
+   component AppsSlot: Slot {
+     id: appsSlot

@@ -593,7 +593,8 @@ Item {
         visible: extras.settingsOpen && extras.carbonActive
         anchors { left: true; right: true; top: true; bottom: true }
         exclusionMode: ExclusionMode.Ignore
-        color: Qt.rgba(0, 0, 0, 0.45)
+        // Below the 0.25 blur threshold: only the Settings card is blurred.
+        color: Qt.rgba(0, 0, 0, 0.20)
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "hypershell-carbon-settings"
         WlrLayershell.keyboardFocus: extras.settingsOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None

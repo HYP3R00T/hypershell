@@ -137,8 +137,9 @@ do
         xray = true,
       })
     end
-    -- Centered dialogs dim the whole screen, so they keep blurring the windows
-    -- behind them.
+    -- Centered dialogs blur only their card, never the dim layer that covers
+    -- the rest of the screen: carbon-surfaces.py keeps those scrims at 0.20,
+    -- below this threshold.
     for _, ns in ipairs({
       "^omarchy-(menu|polkit|reminders|clipboard|emojis|image-selector|keyboard-panel|network-qr)$",
       "^hypershell-carbon-settings$",
@@ -146,7 +147,7 @@ do
       hl.layer_rule({
         match = { namespace = ns },
         blur = true,
-        ignore_alpha = 0.05,
+        ignore_alpha = 0.25,
       })
     end
   end

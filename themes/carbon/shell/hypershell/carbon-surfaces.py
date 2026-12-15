@@ -35,6 +35,10 @@ PRESETS = {
 # and polkit prompts keep their raised fill so they stay legible.
 SURFACES = ("bar", "popups", "tooltip", "menu", "launcher", "notifications", "polkit")
 RAISED = ("tooltip", "polkit")
+# Full-screen dim layers stay under hyprland.lua's 0.25 blur threshold, so only
+# a dialog's card is blurred and the rest of the screen stays sharp.
+SCRIMS = ("menu", "launcher", "polkit")
+SCRIM_ALPHA = "0.20"
 
 
 def load_settings():
@@ -87,6 +91,8 @@ def project(text, pal, alpha):
         if section not in RAISED:
             set_key(lines, section, "background", fill)
         set_key(lines, section, "background-alpha", opacity)
+    for section in SCRIMS:
+        set_key(lines, section, "scrim-alpha", SCRIM_ALPHA)
     return "\n".join(lines)
 
 

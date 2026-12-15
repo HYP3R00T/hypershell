@@ -16,9 +16,9 @@ end
 
 hl.config({
   general = {
-    gaps_in = 2,
+    gaps_in = 6,
     -- Sides include the 5 px bezel; keep 7 px visual gap around all four edges.
-    gaps_out = { top = 7, right = 10, bottom = 7, left = 10 },
+    gaps_out = { top = 7, right = 6, bottom = 7, left = 6 },
     col = {
       active_border = active_border,
       inactive_border = inactive_border,
@@ -48,7 +48,8 @@ hl.on("config.reloaded", function()
 
   hl.config({
     general = {
-      gaps_out = { top = 7, right = 10, bottom = 7, left = 10 },
+      gaps_in = 6,
+      gaps_out = { top = 7, right = 6, bottom = 7, left = 6 },
     },
   })
 end)

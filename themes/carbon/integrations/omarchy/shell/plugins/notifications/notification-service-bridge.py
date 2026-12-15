@@ -94,6 +94,7 @@ def add_bridge(source: str) -> str:
         service.historyEntries = []
         service.saveSoon("history")
       }
+      cornerPulse.restart()
       return "ok"
     }
 """,

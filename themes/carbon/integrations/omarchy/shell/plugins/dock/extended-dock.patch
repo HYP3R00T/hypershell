@@ -1,0 +1,112 @@
+--- a/DockWindow.qml	2026-12-15 17:50:28.640852448 +0530
++++ b/DockWindow.qml	2026-12-15 17:50:28.700147447 +0530
+@@ -64,7 +64,9 @@
+   // An auto dock is glassy once its workspace has a window, and clear on
+   // the wallpaper of an empty one.
+   readonly property bool glassy: !!dock && (dock.background === "glassy" || (dock.background === "auto" && occupied))
+-  readonly property bool present: !!dock && dock.visibility !== "off" && floating
++  readonly property bool carbonExtended: dockExtras.carbonActive
++  readonly property int carbonBarThickness: 42
++  readonly property bool present: !!dock && dock.visibility !== "off" && (carbonExtended || floating)
+   readonly property bool shown: present && fullscreenMode < 2
+   // A hidden dock waits off screen until the pointer reaches its edge, and
+   // stays while the pointer, a menu, or a drag still needs it. As it comes, the
+@@ -79,7 +81,7 @@
+   readonly property bool contentShown: shown && !tucked
+
+   readonly property int gap: Style.spacing.xs
+-  readonly property int iconSize: Math.round(36 * Style.fontScale)
++  readonly property int iconSize: Math.round((carbonExtended ? 24 : 36) * Style.fontScale)
+   // Each slot includes the gap at the screen edge. These offsets keep the
+   // icons and shelf inset when the extra space comes before them.
+   readonly property int iconInset: Style.spacing.md
+@@ -336,7 +338,7 @@
+   // Kept clear of the bar's reserved edge, without reserving one of its own:
+   // floating windows go where they are put.
+   exclusionMode: ExclusionMode.Normal
+-  exclusiveZone: 0
++  exclusiveZone: window.carbonExtended && !window.autohide && window.contentShown ? window.carbonBarThickness : 0
+
+   anchors {
+     top: window.position !== "bottom"
+@@ -349,7 +351,7 @@
+   implicitHeight: window.vertical ? 0 : window.gap + window.slotSize + window.popupRoom
+
+   mask: Region {
+-    item: window.contentShown ? body : null
++    item: window.contentShown ? (window.carbonExtended ? shelf : body) : null
+
+     Region { item: window.shown && window.autohide ? edgeTrigger : null }
+     Region { item: menu.visible ? menu : null }
+@@ -437,14 +439,39 @@
+       function onGlassyChanged() { Qt.callLater(shelf.place) }
+     }
+
+-    visible: on && window.present && body.tuck < window.slotSize + window.gap
++    visible: window.carbonExtended
++      ? (window.present && body.tuck < window.carbonBarThickness)
++      : (on && window.present && body.tuck < window.slotSize + window.gap)
+     opacity: body.opacity
+-    color: Util.alpha(Commons.Color.background, 0.35)
+-    radius: Math.round(window.slotSize * 0.2)
+-    x: window.vertical ? body.x + window.leftInset : body.x - past
+-    y: window.vertical ? body.y - past : body.y + window.topInset + inset
+-    width: window.vertical ? window.slotSize : body.width + past * 2
+-    height: window.vertical ? body.height + past * 2 : window.slotSize - inset * 2
++    color: window.carbonExtended
++      ? (window.dock && window.dock.background === "none" ? "transparent"
++        : window.dock && window.dock.background === "glassy" ? Util.alpha(Commons.Color.bar.background, 0.55)
++        : Commons.Color.bar.background)
++      : Util.alpha(Commons.Color.background, 0.35)
++    radius: window.carbonExtended ? 0 : Math.round(window.slotSize * 0.2)
++    x: window.carbonExtended
++      ? (window.position === "left" ? -body.tuck
++        : window.position === "right" ? window.width - window.carbonBarThickness + body.tuck : 0)
++      : (window.vertical ? body.x + window.leftInset : body.x - past)
++    y: window.carbonExtended
++      ? (window.position === "top" ? -body.tuck
++        : window.position === "bottom" ? window.height - window.carbonBarThickness + body.tuck : 0)
++      : (window.vertical ? body.y - past : body.y + window.topInset + inset)
++    width: window.carbonExtended
++      ? (window.vertical ? window.carbonBarThickness : window.width)
++      : (window.vertical ? window.slotSize : body.width + past * 2)
++    height: window.carbonExtended
++      ? (window.vertical ? window.height : window.carbonBarThickness)
++      : (window.vertical ? body.height + past * 2 : window.slotSize - inset * 2)
++
++    CarbonDockExtras {
++      id: dockExtras
++      anchors.fill: parent
++      dockWindow: window
++      position: window.position
++      vertical: window.vertical
++      barThickness: window.carbonBarThickness
++    }
+   }
+
+   Item {
+@@ -522,12 +549,18 @@
+       easing.type: Easing.OutCubic
+     }
+
+-    x: window.position === "left" ? -tuck
+-      : window.position === "right" ? window.width - width + tuck
+-      : Math.round((window.width - width) / 2)
+-    y: window.position === "top" ? -tuck
+-      : window.position === "bottom" ? window.height - height + tuck
+-      : Math.round((window.height - height) / 2)
++    x: window.carbonExtended && window.vertical
++      ? (window.position === "left" ? Math.round((window.carbonBarThickness - width) / 2) - tuck
++        : window.width - Math.round((window.carbonBarThickness + width) / 2) + tuck)
++      : (window.position === "left" ? -tuck
++        : window.position === "right" ? window.width - width + tuck
++        : Math.round((window.width - width) / 2))
++    y: window.carbonExtended && !window.vertical
++      ? (window.position === "top" ? Math.round((window.carbonBarThickness - height) / 2) - tuck
++        : window.height - Math.round((window.carbonBarThickness + height) / 2) + tuck)
++      : (window.position === "top" ? -tuck
++        : window.position === "bottom" ? window.height - height + tuck
++        : Math.round((window.height - height) / 2))
+
+     HoverHandler {
+       id: bodyHover

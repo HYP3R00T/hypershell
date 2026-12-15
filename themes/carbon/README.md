@@ -2,12 +2,15 @@
 
 Carbon is an Omarchy theme with charcoal surfaces, blue accents, and a matching
 wallpaper. Omarchy uses `colors.toml` to apply Carbon to supported apps,
-including terminals, Neovim, VS Code, and btop. The optional Carbon shell adds
-a desktop frame, compact top panel, and full-width bottom dock.
+including terminals, Neovim, VS Code, and btop. The optional Carbon shell adds a desktop frame and compact top panel. Omarchy supplies the bottom dock.
 
 ![Carbon desktop with its top panel, terminal, and Neovim](carbon.webp)
 
 See the [Carbon shell design](../../docs/designs/carbon-shell.md) for the panel source map and proposed Settings window.
+
+The appearance theme and optional Carbon shell are separate integrations. Omarchy’s Git theme installer filters Lua and does not install the shell plugin.
+
+The shell keeps Carbon-owned components in `shell/hypershell/` and its Omarchy bar adapters in `shell/omarchy/plugins/bar/`. The latter path follows Omarchy’s installed plugin structure. Omarchy plugin patches and the notification bridge follow the same structure under `integrations/omarchy/shell/plugins/`. Theme files remain at the Carbon root for Omarchy to load.
 
 ## Install
 
@@ -59,7 +62,8 @@ Brave Origin, Chromium, Chrome, and Edge.
 
 - **Desktop frame.** The bezel follows the screen edges. Tiled windows sit inside it with rounded corners.
 - **Top panel.** Click the compact panel at top center to expand system controls. In gapless mode, hover at the top edge to reveal it.
-- **Bottom dock.** The full-width strip shows the launcher, apps, tray, and date. Click the date to open the bottom-right calendar. Click outside to close it.
+- **Extended dock.** Run `integrations/omarchy/setup-app-launcher` and enable the cloned dock plugin so Omarchy's dock extends end-to-end as a 42 px bar on `bottom`, `left`, or `right`, honoring `always`, `first-app`, `hidden`, `off` and `auto`, `glassy`, or `none` backgrounds, with the tray and calendar integrated in the same layer.
+- **Tray.** The tray chevron sits at the end of the extended dock bar beside the date button. Click the chevron to reveal tray icons, or click the date to toggle the calendar.
 - **Notifications.** Hover at the top-right corner to preview notifications. The preview closes when the pointer leaves. Click to pin the drawer. Click the corner again, click outside, or press Escape to close it. Arrivals can also briefly open a preview.
 
 The top panel shows workspaces on its monitor. If your Hyprland configuration
@@ -71,11 +75,10 @@ When Omarchy's Indicators widget is configured on the bar, Carbon places it in
 the expanded top panel as equally spaced buttons that fill the row. Its
 available inactive indicators stay visible there.
 
-`shell/CarbonShell.qml` composes the desktop frame, panels, and notification corner.
-The top-panel and dock components live in `shell/top-panel/` and `shell/dock/`;
-shared components and the Omarchy plugin entry point remain in `shell/`.
+`shell/hypershell/CarbonShell.qml` composes the desktop frame, top panel, tray placement, and notification corner. Omarchy owns the dock. The top-panel components live in `shell/hypershell/top-panel/`;
+shared Carbon components live in `shell/hypershell/`, Omarchy bar adapters live in `shell/omarchy/plugins/bar/`, and the plugin entry point remains in `shell/`.
 Use QML anchors to place a surface at the left, center, or right of any row.
-Each surface owns its trigger and dismissal rules. `shell/PanelReveal.qml`
+Each surface owns its trigger and dismissal rules. `shell/hypershell/PanelReveal.qml`
 animates opening and closing with the same easing. A surface can supply its
 own duration or follow Hyprland's animations setting. Omarchy hooks, plugin
 patches, and setup scripts live in `integrations/omarchy/`.
@@ -134,7 +137,7 @@ Run `integrations/omarchy/setup-notification-corner` once from this directory. I
 Run `integrations/omarchy/setup-notification-corner --check` to check compatibility
 without changing the installed clone or restarting the shell. Both checks validate
 the generated plugin and source patch points, not the live behavior. They were
-last verified against Omarchy 4.6.0-1.
+last verified against Omarchy 4.6.1-1.
 
 ## License
 

@@ -423,27 +423,73 @@ FocusScope {
             id: hoverStripRow
             anchors.centerIn: parent
             spacing: 8
+            readonly property var player: island.activePlayer
+            readonly property string trackTitle: player && player.trackTitle ? String(player.trackTitle) : ""
+            readonly property string trackArtist: player && player.trackArtist ? String(player.trackArtist) : ""
+            readonly property string artUrl: player && player.trackArtUrl ? String(player.trackArtUrl) : ""
+
+            Rectangle {
+                visible: hoverStripRow.artUrl !== "" && hoverStripRow.trackTitle !== ""
+                width: 18
+                height: 18
+                radius: 4
+                clip: true
+                color: island.themePalette.tile
+                anchors.verticalCenter: parent.verticalCenter
+
+                Image {
+                    anchors.fill: parent
+                    source: hoverStripRow.artUrl
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                }
+            }
 
             Label {
-                readonly property var player: island.activePlayer
-                readonly property string trackTitle: player && player.trackTitle ? String(player.trackTitle) : ""
-                readonly property string trackArtist: player && player.trackArtist ? String(player.trackArtist) : ""
-                text: trackTitle
-                    ? ((player.isPlaying ? "▶ " : "⏸ ") + trackTitle + (trackArtist ? (" — " + trackArtist) : ""))
+                anchors.verticalCenter: parent.verticalCenter
+                text: hoverStripRow.trackTitle
+                    ? (hoverStripRow.trackTitle + (hoverStripRow.trackArtist ? (" — " + hoverStripRow.trackArtist) : ""))
                     : "Click for Quick Settings"
                 textFormat: Text.PlainText
-                color: trackTitle ? island.ink : island.muted
+                color: hoverStripRow.trackTitle ? island.ink : island.muted
                 font.family: island.iconFont
                 font.pixelSize: Math.round(11 * Commons.Style.fontScale)
                 elide: Text.ElideRight
-                width: Math.min(implicitWidth, 320)
+                width: Math.min(implicitWidth, 240)
+            }
 
-                TapHandler {
-                    enabled: !!island.activePlayer
-                    onTapped: {
-                        if (island.activePlayer)
-                            island.activePlayer.togglePlaying();
+            Row {
+                visible: !!hoverStripRow.player && hoverStripRow.trackTitle !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+
+                Button {
+                    width: 20; height: 20; padding: 0; hoverEnabled: true
+                    background: Rectangle { radius: 4; color: parent.hovered ? island.themePalette.hover : "transparent" }
+                    contentItem: Label {
+                        text: "󰒮"; font.family: island.iconFont; font.pixelSize: Math.round(12 * Commons.Style.fontScale)
+                        color: island.ink; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                     }
+                    onClicked: if (hoverStripRow.player && hoverStripRow.player.canGoPrevious) hoverStripRow.player.previous()
+                }
+                Button {
+                    width: 20; height: 20; padding: 0; hoverEnabled: true
+                    background: Rectangle { radius: 4; color: parent.hovered ? island.themePalette.hover : "transparent" }
+                    contentItem: Label {
+                        text: hoverStripRow.player && hoverStripRow.player.isPlaying ? "󰏤" : "󰐊"
+                        font.family: island.iconFont; font.pixelSize: Math.round(12 * Commons.Style.fontScale)
+                        color: island.themePalette.accent; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                    }
+                    onClicked: if (hoverStripRow.player) hoverStripRow.player.togglePlaying()
+                }
+                Button {
+                    width: 20; height: 20; padding: 0; hoverEnabled: true
+                    background: Rectangle { radius: 4; color: parent.hovered ? island.themePalette.hover : "transparent" }
+                    contentItem: Label {
+                        text: "󰒭"; font.family: island.iconFont; font.pixelSize: Math.round(12 * Commons.Style.fontScale)
+                        color: island.ink; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                    }
+                    onClicked: if (hoverStripRow.player && hoverStripRow.player.canGoNext) hoverStripRow.player.next()
                 }
             }
         }

@@ -54,6 +54,34 @@ hl.on("config.reloaded", function()
   })
 end)
 
+-- Frosted-glass blur behind Carbon's frame, notch, dock, corners, and settings.
+local blur_enabled = true
+local carbon_cfg = io.open(os.getenv("HOME") .. "/.config/omarchy/hypershell-carbon.json", "r")
+if carbon_cfg then
+  local raw = carbon_cfg:read("*a")
+  carbon_cfg:close()
+  if raw:match('"blur"%s*:%s*false') then
+    blur_enabled = false
+  end
+end
+
+if blur_enabled then
+  for _, ns in ipairs({
+    "^omarchy%-dock$",
+    "^omarchy%-top%-preview$",
+    "^omarchy%-top%-preview%-frame$",
+    "^linear%-carbon%-notification%-corner$",
+    "^hypershell%-carbon%-settings$",
+    "^hypershell%-dock%-calendar$",
+  }) do
+    hl.layer_rule({
+      match = { namespace = ns },
+      blur = true,
+      ignore_alpha = 0.2,
+    })
+  end
+end
+
 -- Remove the backdrop dim only while the Quake console is open.
 local console = "special:qconsole"
 local standard_dim = hl.get_config("decoration.dim_special")

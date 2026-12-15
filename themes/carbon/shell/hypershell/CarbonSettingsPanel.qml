@@ -21,6 +21,7 @@ RowLayout {
     property string currentPreset: "carbon"
     property string currentAccent: ""
     property real currentFrameAlpha: 1.0
+    property bool currentBlur: true
     property int currentFontSize: Math.round(12 * Commons.Style.fontScale)
 
     readonly property var tabs: [
@@ -62,6 +63,42 @@ RowLayout {
     implicitWidth: 740
     implicitHeight: 500
 
+    function syncOmarchyShellToml() {
+        const pal = presets[currentPreset] || presets.carbon;
+        const acc = currentAccent || pal.accent;
+        const script = [
+            "import pathlib, re, sys",
+            "p = pathlib.Path.home() / '.local/state/omarchy/current/theme/shell.toml'",
+            "if not p.exists(): sys.exit(0)",
+            "t = p.read_text()",
+            "frame, tile, hover, track, ink, muted, acc, alpha = sys.argv[1:9]",
+            "def rep(sec, key, val):",
+            "  nonlocal t",
+            "  pat = rf'(\\[{sec}\\][^\\[]*?^{key}\\s*=\\s*)([^\\n]+)'",
+            "  t = re.sub(pat, rf'\\g<1>{val}', t, count=1, flags=re.M | re.S)",
+            "rep('bar', 'background', f'\"{frame}\"')",
+            "rep('bar', 'background-alpha', alpha)",
+            "rep('bar', 'text', f'\"{ink}\"')",
+            "rep('popups', 'background', f'\"{tile}\"')",
+            "rep('popups', 'text', f'\"{ink}\"')",
+            "rep('popups', 'border', f'\"{track}\"')",
+            "rep('menu', 'background', f'\"{frame}\"')",
+            "rep('menu', 'text', f'\"{ink}\"')",
+            "rep('menu', 'selected-background', f'\"{hover}\"')",
+            "rep('menu', 'selected-text', f'\"{acc}\"')",
+            "rep('launcher', 'background', f'\"{tile}\"')",
+            "rep('launcher', 'text', f'\"{ink}\"')",
+            "rep('launcher', 'selected-background', f'\"{hover}\"')",
+            "rep('launcher', 'selected-text', f'\"{acc}\"')",
+            "rep('notifications', 'background', f'\"{tile}\"')",
+            "rep('notifications', 'text', f'\"{ink}\"')",
+            "rep('notifications', 'countdown', f'\"{acc}\"')",
+            "p.write_text(t)"
+        ].join("\n");
+        tomlSyncProc.command = ["python3", "-c", script, pal.frame, pal.tile, pal.hover, pal.track, pal.ink, pal.muted, acc, String(currentFrameAlpha)];
+        tomlSyncProc.running = true;
+    }
+
     function saveCarbonPref(key, value) {
         const script = [
             "import json, pathlib, sys",
@@ -73,6 +110,8 @@ RowLayout {
         ].join("\n");
         saveProc.command = ["python3", "-c", script, key, JSON.stringify(value)];
         saveProc.running = true;
+        if (key === "preset" || key === "accent" || key === "frameAlpha")
+            syncOmarchyShellToml();
     }
 
     function applyFrameAlpha(alpha, syncDock) {
@@ -92,20 +131,29 @@ RowLayout {
             Quickshell.execDetached(["hyprctl", "keyword", "general:col.active_border", "rgb(" + bare + ")"]);
     }
 
+    function applyBlur(enabled) {
+        currentBlur = !!enabled;
+        saveCarbonPref("blur", currentBlur);
+        Quickshell.execDetached(["hyprctl", "reload"]);
+    }
+
     function resetDefaults() {
         currentPreset = "carbon";
         currentAccent = "";
         currentFrameAlpha = 1.0;
+        currentBlur = true;
         const script = [
             "import json, pathlib",
             "p = pathlib.Path.home() / '.config/omarchy/hypershell-carbon.json'",
             "p.parent.mkdir(parents=True, exist_ok=True)",
-            "p.write_text(json.dumps({'preset': 'carbon', 'accent': '', 'frameAlpha': 1.0}, indent=2) + '\\n')"
+            "p.write_text(json.dumps({'preset': 'carbon', 'accent': '', 'frameAlpha': 1.0, 'blur': True}, indent=2) + '\\n')"
         ].join("\n");
         saveProc.command = ["python3", "-c", script];
         saveProc.running = true;
+        syncOmarchyShellToml();
         Quickshell.execDetached(["omarchy", "dock", "background", "auto"]);
         Quickshell.execDetached(["hyprctl", "keyword", "general:col.active_border", "rgb(666666)"]);
+        Quickshell.execDetached(["hyprctl", "reload"]);
     }
 
     function setFontSize(size) {
@@ -130,6 +178,7 @@ RowLayout {
     }
 
     Process { id: saveProc }
+    Process { id: tomlSyncProc }
 
     FileView {
         path: Quickshell.env("HOME") + "/.config/omarchy/hypershell-carbon.json"
@@ -143,6 +192,7 @@ RowLayout {
                 panel.currentAccent = String(cfg?.accent || "");
                 const alpha = Number(cfg?.frameAlpha);
                 panel.currentFrameAlpha = isNaN(alpha) ? 1.0 : Math.max(0.0, Math.min(1.0, alpha));
+                panel.currentBlur = cfg?.blur !== false;
             } catch (_) {}
         }
     }
@@ -398,6 +448,18 @@ RowLayout {
                         }
                     }
                 }
+                SettingCard {
+                    titleText: "Wallpaper"
+                    descText: "Cycle to the next wallpaper in the active Carbon theme."
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        ChoiceChip {
+                            labelText: "Next Wallpaper"
+                            onClicked: Quickshell.execDetached(["omarchy-theme-bg-next"])
+                        }
+                    }
+                }
             }
 
             // Tab 1: Transparency
@@ -462,6 +524,17 @@ RowLayout {
                             font.pixelSize: Math.round(12 * Commons.Style.fontScale)
                             horizontalAlignment: Text.AlignRight
                         }
+                    }
+                }
+
+                SettingCard {
+                    titleText: "Frosted Blur"
+                    descText: "Blur wallpaper and windows behind translucent Carbon frame and dock layers."
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        ChoiceChip { labelText: "Enabled"; active: panel.currentBlur; onClicked: panel.applyBlur(true) }
+                        ChoiceChip { labelText: "Disabled"; active: !panel.currentBlur; onClicked: panel.applyBlur(false) }
                     }
                 }
             }

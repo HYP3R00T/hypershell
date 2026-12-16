@@ -1,0 +1,18 @@
+{
+  "wifi": "Wi-Fi",
+  "wifi.off": "Off",
+  "wifi.disconnected": "Not connected",
+  "ethernet": "Wired",
+  "ethernet.connected": "Connected",
+  "bluetooth": "Bluetooth",
+  "bluetooth.off": "Off",
+  "bluetooth.on": "On",
+  "bluetooth.connected": { "one": "%1 device", "other": "%1 devices" },
+  "volume": "Volume",
+  "volume.muted": "Muted",
+  "volume.percent": "%1%",
+  "media.unknown": "Unknown track",
+  "notifications": "Notifications",
+  "notifications.empty": "Nothing new",
+  "battery.percent": "%1%"
+}

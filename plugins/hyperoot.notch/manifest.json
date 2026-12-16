@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "hyperoot.notch",
+  "name": "Notch Island",
+  "version": "1.0.0",
+  "author": "HyperShell",
+  "description": "A notch at the top of the screen frame that grows into an island with media, connections, volume and notifications",
+  "kinds": [
+    "panel"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "panel": "Notch.qml"
+  }
+}

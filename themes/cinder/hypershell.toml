@@ -16,13 +16,39 @@ enabled = true
 thickness = 8
 
 [notch]
-# Phase 3 (hyperoot.notch). The compact notch is `height` px tall from the
-# screen edge, frame included; keep it within frame thickness + gaps_out
-# (8 + 16) so it never covers a window. It grows to `expanded-width` on hover.
+# The notch bar (hyperoot.bar, selected with `omarchy bar use hyperoot.bar`),
+# drawn after Carbon v1's top panel. Compact, it is `width` px wide and its
+# header `height` px tall below the frame strip; windows start one gap below
+# it. Hovered it widens by 90 px for the media strip; clicked, the control
+# centre is at least `control-width` wide and grows around the open panel.
 enabled = true
-width = 200
-height = 24
-expanded-width = 480
+width = 210
+height = 30
+control-width = 576
+radius = 8
+# bar.layout widgets left out of the control centre, comma-separated.
+hide = "hyperoot.dock"
+
+[corner]
+# Carbon v1's notification corner, cut into the frame's top-right corner. New
+# notifications slide out of it instead of Omarchy's toasts (Notch Bar holds
+# Omarchy's Do Not Disturb on while this is enabled and keeps the user's own
+# Do Not Disturb itself). Rest the pointer there to peek the recent list,
+# click to pin it.
+enabled = true
+
+[clipboard]
+# The clipboard corner, cut into the frame's top-left corner. Resting the
+# pointer there shows only a small clipboard pill, never the contents; a
+# click opens the history. Escape or a click outside closes it.
+enabled = true
+
+[strip]
+# Carbon v1's extended dock bar along the bottom edge, drawn by the notch bar
+# (Omarchy menu and Bar Dock in the centre, tray and date on the right). The
+# Screen Frame plugin reserves it and rounds the window hole above it.
+enabled = true
+thickness = 42
 
 [glass]
 # Recording mode (Phase 5). One alpha for every hyperoot-* surface while glass

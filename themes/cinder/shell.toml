@@ -1,48 +1,51 @@
 # Cinder shell surfaces. Hand-written so every token is deliberate; this file
 # replaces Omarchy's generated shell.toml for the theme.
 #
-# Glass-ready rules (see docs/designs/cinder-theme.md):
+# Lines marked "# accent" carry colors.toml's accent. HypeShell Settings
+# rewrites them, with the accent in colors.toml, when a user picks another.
+#
+# Glass-ready rules (see docs/architecture.md):
 # - The bar is one edge of the frame, so it uses the frame colour, opaque.
 # - Hover, focus and selected states are washes of the text colour, never
 #   opaque greys, so they stay correct when a surface turns see-through.
 
 [bar]
 # Frame colour (colors.toml darker_background). Must match hypershell.toml.
-background       = "#080707"
+background       = "#000000"
 background-alpha = 1.0
-text             = "#e6e2dd"
-active           = "#e0875a"
+text             = "#e6e6e6"
+active           = "#d6d6d6"  # accent
 # 36 px at base-size 12, the height the frame is designed around.
 scale-with-font  = true
 size-horizontal  = 36
 size-vertical    = 36
 
 [hyprland]
-active-border            = "#5a524c"
-active-border-foreground = "#aea8a2"
+active-border            = "#4a4a4a"
+active-border-foreground = "#a8a8a8"
 
 [controls]
-normal-color        = "#e6e2dd"
+normal-color        = "#e6e6e6"
 normal-fill-alpha   = 0.03
-normal-border       = "#e6e2dd"
+normal-border       = "#e6e6e6"
 normal-border-width = 1
 normal-border-alpha = 0.12
 
-hover-cursor-color        = "#e6e2dd"
+hover-cursor-color        = "#e6e6e6"
 hover-cursor-fill-alpha   = 0.07
-hover-cursor-border       = "#e6e2dd"
+hover-cursor-border       = "#e6e6e6"
 hover-cursor-border-width = 1
 hover-cursor-border-alpha = 0.20
 
-focus-color        = "#f4f1ed"
+focus-color        = "#f2f2f2"
 focus-fill-alpha   = 0.08
-focus-border       = "#e0875a"
+focus-border       = "#d6d6d6"  # accent
 focus-border-width = 1
 focus-border-alpha = 0.70
 
-selected-color        = "#f4f1ed"
+selected-color        = "#f2f2f2"
 selected-fill-alpha   = 0.12
-selected-border       = "#e6e2dd"
+selected-border       = "#e6e6e6"
 selected-border-width = 0
 selected-border-alpha = 1.0
 
@@ -57,85 +60,87 @@ scale-with-font = true
 base-size = 12
 
 [popups]
-background       = "#141312"
+# Panels open inside the notch, so their card is the frame colour with no
+# visible edge, as Carbon v1's hosted panels were.
+background       = "#000000"
 background-alpha = 1.0
-text             = "#e6e2dd"
-border           = "#2c2926"
+text             = "#e6e6e6"
+border           = "#000000"
 border-alpha     = 1.0
 border-width     = 1
 
 [tooltip]
-background       = "#1f1d1b"
+background       = "#1c1c1c"
 background-alpha = 0.97
-text             = "#e6e2dd"
-border           = "#2c2926"
+text             = "#e6e6e6"
+border           = "#2a2a2a"
 border-alpha     = 1.0
 
 [notifications]
-background       = "#141312"
+background       = "#111111"
 background-alpha = 1.0
-text             = "#e6e2dd"
-border           = "#2c2926"
+text             = "#e6e6e6"
+border           = "#2a2a2a"
 border-alpha     = 1.0
 border-width     = 1
-countdown        = "#e0875a"
+countdown        = "#d6d6d6"  # accent
 
 [launcher]
-background                = "#0e0d0c"
+background                = "#0a0a0a"
 background-alpha          = 1.0
-text                      = "#e6e2dd"
-border                    = "#2c2926"
+text                      = "#e6e6e6"
+border                    = "#2a2a2a"
 border-alpha              = 1.0
-scrim                     = "#080707"
+scrim                     = "#000000"
 scrim-alpha               = 0.35
-selected-background       = "#e6e2dd"
+selected-background       = "#e6e6e6"
 selected-background-alpha = 0.08
-selected-text             = "#e0875a"
-selected-border           = "#e6e2dd"
+selected-text             = "#d6d6d6"  # accent
+selected-border           = "#e6e6e6"
 selected-border-alpha     = 0.0
 
 [menu]
-background                = "#0e0d0c"
+background                = "#0a0a0a"
 background-alpha          = 1.0
-text                      = "#e6e2dd"
-border                    = "#2c2926"
+text                      = "#e6e6e6"
+border                    = "#2a2a2a"
 border-alpha              = 1.0
-scrim                     = "#080707"
+scrim                     = "#000000"
 scrim-alpha               = 0.35
-selected-background       = "#e6e2dd"
+selected-background       = "#e6e6e6"
 selected-background-alpha = 0.08
-selected-text             = "#e0875a"
-selected-border           = "#e6e2dd"
+selected-text             = "#d6d6d6"  # accent
+selected-border           = "#e6e6e6"
 selected-border-alpha     = 0.0
 
 [polkit]
-background       = "#141312"
+background       = "#111111"
 background-alpha = 1.0
-text             = "#e6e2dd"
-text-error       = "#d9776f"
-border           = "#2c2926"
-border-error     = "#d9776f"
+text             = "#e6e6e6"
+text-error       = "#db9191"
+border           = "#2a2a2a"
+border-error     = "#db9191"
 border-alpha     = 1.0
-scrim            = "#080707"
+scrim            = "#000000"
 scrim-alpha      = 0.6
-accent           = "#e0875a"
+accent           = "#d6d6d6"  # accent
 
 [lock]
-background       = "#0e0d0c"
+background       = "#0a0a0a"
 background-alpha = 0.9
-text             = "#e6e2dd"
-placeholder      = "#7d7873"
-text-error       = "#d9776f"
-border           = "#2c2926"
-border-active    = "#e0875a"
-border-error     = "#d9776f"
+text             = "#e6e6e6"
+placeholder      = "#707070"
+text-error       = "#db9191"
+border           = "#2a2a2a"
+border-active    = "#d6d6d6"  # accent
+border-error     = "#db9191"
 border-alpha     = 1.0
-selection        = "#e0875a"
+selection        = "#d6d6d6"  # accent
 selection-alpha  = 0.40
 
 [image-picker]
-text                    = "#e6e2dd"
-selected-border         = "#e0875a"
+text                    = "#e6e6e6"
+selected-border         = "#d6d6d6"  # accent
 selected-border-alpha   = 1.0
-unselected-border       = "#e6e2dd"
+unselected-border       = "#e6e6e6"
 unselected-border-alpha = 0.25

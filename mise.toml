@@ -42,3 +42,7 @@ run = "./scripts/install-plugins.sh"
 [tasks.install-wallpapers]
 description = "Copy all repository wallpapers into the active Omarchy theme"
 run = "./scripts/install-wallpaper.sh"
+
+[tasks.install-theme]
+description = "Install a repository theme for HypeShell Settings and apply the user's choices"
+run = "./scripts/install-theme.sh"

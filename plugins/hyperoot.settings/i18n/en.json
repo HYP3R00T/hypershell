@@ -1,0 +1,21 @@
+{
+  "title": "HypeShell Settings",
+  "tab.appearance": "Appearance",
+  "tab.about": "About",
+  "accent.heading": "Accent colour",
+  "accent.caption": "Used for selections, active workspaces, focus rings and the lock screen, in the shell and in apps that follow the theme.",
+  "accent.custom": "Custom",
+  "accent.default": "Theme default",
+  "palette.heading": "Palette",
+  "palette.caption": "A palette brings its own accent; pick another accent above after choosing one. Super+Ctrl+Up and Down switch palettes from the notch.",
+  "apply": "Apply",
+  "reset": "Reset",
+  "status.applying": "Applying…",
+  "status.applied": "Applied.",
+  "status.failed": "Could not apply: %1",
+  "status.pending": "Not applied yet.",
+  "status.unavailable": "Settings apply to the Cinder theme. Switch to Cinder to change them.",
+  "about.body": "Your choices are saved in %1. The theme's own defaults stay in the theme. Applying rebuilds the theme in %2 from both and refreshes it, so terminals and apps follow too. Choices are kept across theme switches and Omarchy updates.",
+  "close": "Close",
+  "status.notInstalled": "Run scripts/install-theme.sh cinder from the HypeShell repository first."
+}

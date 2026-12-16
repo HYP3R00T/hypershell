@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "hyperoot.settings",
+  "name": "HypeShell Settings",
+  "version": "1.0.0",
+  "author": "HyperShell",
+  "description": "A settings window for HypeShell themes: tabs on the left, options on the right",
+  "kinds": [
+    "panel"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "panel": "Settings.qml"
+  }
+}

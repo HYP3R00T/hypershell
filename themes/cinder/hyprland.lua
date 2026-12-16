@@ -4,7 +4,7 @@
 -- and its toggles, so personal files and toggles still win over these values.
 -- The shell copies decoration.rounding into Style.cornerRadius and half of
 -- general.gaps_out into Style.gapsOut, so the frame's inner corners and the
--- shell's popups follow these numbers. See docs/designs/cinder-theme.md.
+-- shell's popups follow these numbers. See docs/architecture.md.
 
 local home = os.getenv("HOME") or ""
 local state_home = os.getenv("XDG_STATE_HOME") or (home .. "/.local/state")

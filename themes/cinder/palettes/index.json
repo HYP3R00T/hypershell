@@ -1,0 +1,108 @@
+[
+  {
+    "id": "default",
+    "name": "Cinder Black",
+    "colors": [
+      "#000000",
+      "#111111",
+      "#1c1c1c",
+      "#e6e6e6",
+      "#d6d6d6"
+    ]
+  },
+  {
+    "id": "tokyo-night",
+    "name": "Tokyo Night",
+    "colors": [
+      "#15161e",
+      "#1a1b26",
+      "#24283b",
+      "#c0caf5",
+      "#7aa2f7"
+    ],
+    "backgrounds": "tokyo-night"
+  },
+  {
+    "id": "dracula",
+    "name": "Dracula",
+    "colors": [
+      "#191a21",
+      "#282a36",
+      "#343746",
+      "#f8f8f2",
+      "#bd93f9"
+    ]
+  },
+  {
+    "id": "nord",
+    "name": "Nord",
+    "colors": [
+      "#242933",
+      "#2e3440",
+      "#3b4252",
+      "#e5e9f0",
+      "#88c0d0"
+    ],
+    "backgrounds": "nord"
+  },
+  {
+    "id": "catppuccin-mocha",
+    "name": "Catppuccin Mocha",
+    "colors": [
+      "#11111b",
+      "#1e1e2e",
+      "#313244",
+      "#cdd6f4",
+      "#cba6f7"
+    ],
+    "backgrounds": "catppuccin"
+  },
+  {
+    "id": "gruvbox",
+    "name": "Gruvbox",
+    "colors": [
+      "#1d2021",
+      "#282828",
+      "#3c3836",
+      "#ebdbb2",
+      "#fabd2f"
+    ],
+    "backgrounds": "gruvbox"
+  },
+  {
+    "id": "rose-pine",
+    "name": "Rosé Pine",
+    "colors": [
+      "#13111c",
+      "#1f1d2e",
+      "#26233a",
+      "#e0def4",
+      "#ebbcba"
+    ],
+    "backgrounds": "rose-pine"
+  },
+  {
+    "id": "everforest",
+    "name": "Everforest",
+    "colors": [
+      "#1e2326",
+      "#2d353b",
+      "#343f44",
+      "#d3c6aa",
+      "#a7c080"
+    ],
+    "backgrounds": "everforest"
+  },
+  {
+    "id": "kanagawa",
+    "name": "Kanagawa",
+    "colors": [
+      "#16161d",
+      "#1f1f28",
+      "#2a2a37",
+      "#dcd7ba",
+      "#7e9cd8"
+    ],
+    "backgrounds": "kanagawa"
+  }
+]

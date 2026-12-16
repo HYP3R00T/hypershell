@@ -1,4 +1,3 @@
 # Wallpaper credits
 
-- `Salty Suburban.png` - Ismail Inceoglu (Seven-teenth)
-- `The deal of the century.jpg` - Ismail Inceoglu (Seven-teenth)
+No standalone wallpapers at the moment. Cinder's wallpapers and their credits are in [themes/cinder/backgrounds](../themes/cinder/backgrounds/CREDITS.md).

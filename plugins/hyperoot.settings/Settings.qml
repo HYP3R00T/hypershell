@@ -31,6 +31,7 @@ Item {
   readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")
   readonly property string settingsPath: configHome + "/hypershell/settings.toml"
   readonly property string builtPath: configHome + "/omarchy/themes/" + themeName
+  readonly property string glassScript: String(Qt.resolvedUrl("bin/glass.sh")).replace(/^file:\/\//, "")
   readonly property string applyScript: String(Qt.resolvedUrl("bin/apply-theme.sh")).replace(/^file:\/\//, "")
 
   FileView {
@@ -148,6 +149,7 @@ Item {
       customField.text = pendingAccent
       status = ""
     }
+    glassFlag.reload()
     opened = true
     focusTimer.restart()
   }
@@ -198,6 +200,48 @@ Item {
   readonly property real fontScale: Style.fontScale
   function px(size) { return Math.round(size * fontScale) }
   readonly property color fill: Commons.Color.menu.background
+
+  // Glass mode (HypeShell Settings' glass.sh writes "on" here): the card
+  // takes the alpha glass.sh writes on the flag's second line, and Cinder's hyprland.lua blurs
+  // behind it. Read again on each open, since the file may be new.
+  readonly property string glassPath: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/hypershell/glass"
+  FileView { id: glassFlag; path: root.glassPath; printErrors: false; watchChanges: true; blockLoading: true; onFileChanged: reload() }
+  Timer { id: glassReread; interval: 700; onTriggered: glassFlag.reload() }
+  // Glass levels, opacity and blur, 0-100, from settings.toml's [glass] (glass.sh's defaults
+  // when unset). A drag shows at once and is written once it settles.
+  property var glassPending: ({})
+  function glassLevel(key) {
+    if (glassPending[key] !== undefined) return glassPending[key]
+    var text = String(settingsFile.text())
+    var at = text.search(/^\s*\[glass\]\s*$/m)
+    var m = at < 0 ? null : new RegExp("^\\s*" + key + "\\s*=\\s*(\\d+)", "m").exec(text.slice(at).split(/\n\s*\[/)[0])
+    return m ? Math.min(Number(m[1]), 100) : key === "opacity" ? 70 : 50
+  }
+  function setGlassLevel(key, value) {
+    var next = Object.assign({}, glassPending)
+    next[key] = Math.round(value)
+    glassPending = next
+    glassWrite.restart()
+  }
+  Timer {
+    id: glassWrite
+    interval: 160
+    onTriggered: {
+      for (var key in root.glassPending) Quickshell.execDetached([root.glassScript, "set", key, String(root.glassPending[key])])
+      glassSettle.restart()
+    }
+  }
+  Timer { id: glassSettle; interval: 1200; onTriggered: { settingsFile.reload(); root.glassPending = ({}) } }
+  readonly property var glassLevels: [
+    { key: "opacity", max: 100 },
+    { key: "blur", max: 100 }
+  ]
+  readonly property bool glassOn: String(glassFlag.text()).indexOf("on") === 0
+  readonly property real glassAlpha: {
+    var m = /alpha=([0-9.]+)/.exec(String(glassFlag.text()))
+    return m ? Math.max(0, Math.min(1, Number(m[1]))) : 0.7
+  }
+  readonly property color surfaceFill: glassOn ? Qt.rgba(fill.r, fill.g, fill.b, glassAlpha) : fill
   readonly property color ink: Commons.Color.menu.text
   readonly property color line: Commons.Color.tooltip.border
   function tint(alpha) { return Qt.rgba(ink.r, ink.g, ink.b, alpha) }
@@ -282,7 +326,7 @@ Item {
       height: Math.min(480, parent.height - 40)
       anchors.centerIn: parent
       radius: 12
-      color: root.fill
+      color: root.surfaceFill
       border.width: 1
       border.color: root.line
       opacity: root.opened ? 1 : 0
@@ -559,6 +603,103 @@ Item {
             wrapMode: Text.Wrap
             opacity: 0.5
             text: strings.t("palette.caption")
+          }
+
+          // Glass mode applies at once, not with Apply: it is one switch.
+          Item {
+            width: parent.width
+            height: 52
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: strings.t("glass.heading")
+            Accessible.checked: root.glassOn
+            Column {
+              width: parent.width - 80
+              anchors.verticalCenter: parent.verticalCenter
+              spacing: 2
+              Label {
+                text: strings.t("glass.heading")
+                font.pixelSize: root.px(15)
+                font.weight: Font.DemiBold
+              }
+              Label {
+                width: parent.width
+                wrapMode: Text.Wrap
+                opacity: 0.62
+                text: strings.t("glass.caption")
+              }
+            }
+            Rectangle {
+              anchors.right: parent.right
+              anchors.rightMargin: 40
+              anchors.verticalCenter: parent.verticalCenter
+              width: 34; height: 18; radius: 9
+              color: root.glassOn ? Commons.Color.accent : root.tint(0.14)
+              Behavior on color { ColorAnimation { duration: Style.duration(140) } }
+              Rectangle {
+                x: root.glassOn ? parent.width - width - 2 : 2
+                anchors.verticalCenter: parent.verticalCenter
+                width: 14; height: 14; radius: 7
+                color: root.fill
+                Behavior on x { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
+              }
+            }
+            MouseArea {
+              anchors.fill: parent
+              cursorShape: Qt.PointingHandCursor
+              onClicked: { Quickshell.execDetached([root.glassScript, root.glassOn ? "off" : "on"]); glassReread.restart() }
+            }
+          }
+          Repeater {
+            model: root.glassLevels
+            Item {
+              id: glassRow
+              required property var modelData
+              readonly property real value: root.glassLevel(modelData.key)
+              width: parent.width
+              height: 30
+              Accessible.role: Accessible.Slider
+              Accessible.name: strings.t("glass." + modelData.key)
+              Label { width: 110; height: parent.height; verticalAlignment: Text.AlignVCenter; text: strings.t("glass." + glassRow.modelData.key) }
+              Item {
+                id: glassGroove
+                x: 120
+                width: parent.width - x - 96
+                height: parent.height
+                Rectangle {
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: parent.width; height: 4; radius: 2
+                  color: root.tint(0.14)
+                  Rectangle {
+                    width: parent.width * glassRow.value / glassRow.modelData.max
+                    height: parent.height; radius: 2
+                    color: Commons.Color.accent
+                  }
+                }
+                Rectangle {
+                  x: glassGroove.width * glassRow.value / glassRow.modelData.max - width / 2
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: 14; height: 14; radius: 7
+                  color: root.ink
+                }
+                MouseArea {
+                  anchors.fill: parent
+                  anchors.margins: -4
+                  cursorShape: Qt.PointingHandCursor
+                  function pick(mouse) {
+                    root.setGlassLevel(glassRow.modelData.key, Math.max(0, Math.min(1, (mouse.x - 4) / glassGroove.width)) * glassRow.modelData.max)
+                  }
+                  onPressed: function(mouse) { pick(mouse) }
+                  onPositionChanged: function(mouse) { if (pressed) pick(mouse) }
+                }
+              }
+              Label {
+                x: glassGroove.x + glassGroove.width + 14
+                height: parent.height
+                verticalAlignment: Text.AlignVCenter
+                opacity: 0.62
+                text: Math.round(glassRow.value) + "%"
+              }
+            }
           }
         }
       }

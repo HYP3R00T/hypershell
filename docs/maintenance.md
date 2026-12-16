@@ -34,7 +34,9 @@ The config errors must be empty. Any log line naming a `hyperoot.*` file points 
 | --- | --- | --- |
 | `hyprctl layers -j \| grep -o 'hyperoot-[a-z-]*' \| sort -u` | `hyperoot-frame`, `hyperoot-frame-reserve`, `hyperoot-notch`, `hyperoot-strip`, `hyperoot-notification-corner`, `hyperoot-clipboard-corner` | Plugin kinds, bar contract |
 | Look at the top of the screen | Pills, rolling clock, signal, battery in the notch | Quickshell modules |
-| Hover the notch, then move onto the island | The island shows the date, the playing track and the hint, and stays open while the pointer is anywhere on it | Quickshell modules |
+| Hover the notch, then move onto the island | The island shows the date, the playing track and the quick toggles, and stays open while the pointer is anywhere on it | Quickshell modules |
+| Super+Ctrl+G twice | Glass: frame, notch, strip and windows see-through and blurred, no darker overlaps; then solid again and `omarchy-hyprland-window-transparency` back to its old mode | Omarchy Glassy windows, layer blur |
+| Glass on: compare the bottom strip with the side frame at the bottom corners; drag the Opacity and Blur sliders on the Settings page; open Agents | One even surface with no edge; each slider changes the frame, notch, panels and windows live; the Agents card is glass, one gap from the rail | Layer blur, `glass.lua`, KeyboardPanel card |
 | `hyprctl dispatch 'hl.dsp.cursor.move({ x = 960, y = 100 })'`, then `omarchy-shell hyperoot-island state` | `"hovered":true` and a height above 30; move the pointer away and it reads `false` | Quickshell modules |
 | `omarchy-shell hyperoot-island power`, then `close` | Lock, Suspend, Log out, Restart, Shut down (do not click them) | Power card |
 | Super+Ctrl+Down twice, Enter; then Super+Ctrl+Up back and Enter | The palette strip steps, Enter changes the whole desktop's colours, `shell.toml` hexes in `~/.config/omarchy/themes/cinder/` follow | Theme build, bindings |

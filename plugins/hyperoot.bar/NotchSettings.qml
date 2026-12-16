@@ -5,8 +5,9 @@ import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 
-// The control centre's Settings page: Omarchy's window toggles (gaps and
-// borders, transparency, animations), HypeShell's keys as chips with
+// The control centre's Settings page: Omarchy's window gaps and animation
+// toggles, HypeShell's glass switch with its opacity and blur levels while
+// it is on, HypeShell's keys as chips with
 // Omarchy's full key list a click away, resetting the look, and the full
 // HypeShell Settings window. Toggles go through Omarchy's own commands.
 Item {
@@ -24,7 +25,7 @@ Item {
   onShownChanged: if (shown) flagRead.running = true
   Process {
     id: flagRead
-    command: ["bash", "-c", "for f in window-no-gaps window-opaque no-animations; do omarchy-hyprland-toggle-enabled $f && echo $f; done; true"]
+    command: ["bash", "-c", "for f in window-no-gaps no-animations; do omarchy-hyprland-toggle-enabled $f && echo $f; done; true"]
     stdout: StdioCollector { onStreamFinished: page.flags = String(text).split("\n").filter(function(l) { return l !== "" }) }
   }
   function has(flag) { return flags.indexOf(flag) !== -1 }
@@ -38,16 +39,23 @@ Item {
   }
 
   readonly property var switches: [
-    { glyph: "󰕰", flag: "window-no-gaps", label: "Gaps" },
-    { glyph: "󰂵", flag: "window-opaque", label: "Transparency" },
-    { glyph: "󰕇", flag: "no-animations", label: "Animations" }
+    { glyph: "󰕰", flag: "window-no-gaps", label: "Window gaps", note: "Space between windows and around them" },
+    { glyph: "󰕇", flag: "no-animations", label: "Animations", note: "Windows and workspaces slide and fade" },
+    { glyph: "󰖌", flag: "glass", label: "Glass", note: "See-through, blurred frame, bar and windows" }
+  ]
+  // Glass levels (glass.sh's [glass] keys in settings.toml): how solid the
+  // glass is, and how strongly what is behind it is blurred.
+  readonly property var glassLevels: [
+    { key: "opacity", label: "Opacity", max: 100 },
+    { key: "blur", label: "Blur", max: 100 }
   ]
   readonly property var keys: [
     { glyph: "󰀻", keys: "Super Space" },
     { glyph: "󰍜", keys: "Super Alt Space" },
     { glyph: "󰏘", keys: "Super Ctrl ↑ ↓" },
     { glyph: "󰸉", keys: "Super Ctrl Alt ← →" },
-    { glyph: "󰒓", keys: "Super Ctrl /" }
+    { glyph: "󰒓", keys: "Super Ctrl /" },
+    { glyph: "󰖌", keys: "Super Ctrl G" }
   ]
 
   component Glyph: Text {
@@ -118,14 +126,20 @@ Item {
             Item {
               id: row
               required property var modelData
-              readonly property bool on: !page.has(modelData.flag)
+              readonly property bool on: modelData.flag === "glass" ? page.notch.bar.glassOn : !page.has(modelData.flag)
               width: switchColumn.width
-              height: 36
+              height: 42
               Accessible.role: Accessible.CheckBox
               Accessible.name: modelData.label
               Accessible.checked: on
               Glyph { x: 12; height: parent.height; text: row.modelData.glyph; color: page.notch.muted }
-              Small { x: 40; height: parent.height; text: row.modelData.label; color: page.notch.ink; font.pixelSize: page.notch.px(11) }
+              Column {
+                x: 40
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 1
+                Small { text: row.modelData.label; color: page.notch.ink; font.pixelSize: page.notch.px(11) }
+                Small { text: row.modelData.note; font.pixelSize: page.notch.px(9) }
+              }
               Rectangle {
                 anchors.right: parent.right
                 anchors.rightMargin: 12
@@ -144,7 +158,61 @@ Item {
               MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: page.flip(row.modelData.flag)
+                onClicked: row.modelData.flag === "glass" ? page.notch.bar.toggleGlass() : page.flip(row.modelData.flag)
+              }
+            }
+          }
+          // Glass levels, while glass is on.
+          Repeater {
+            model: page.notch.bar.glassOn ? page.glassLevels : []
+            Item {
+              id: level
+              required property var modelData
+              readonly property real value: page.notch.bar.glassLevel(modelData.key)
+              width: switchColumn.width
+              height: 30
+              Accessible.role: Accessible.Slider
+              Accessible.name: modelData.label
+              Small { x: 40; width: 76; height: parent.height; text: level.modelData.label; color: page.notch.ink; font.pixelSize: page.notch.px(10) }
+              Item {
+                id: groove
+                x: 120
+                width: parent.width - x - 48
+                height: parent.height
+                Rectangle {
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: parent.width; height: 4; radius: 2
+                  color: page.notch.track
+                  Rectangle {
+                    width: parent.width * level.value / level.modelData.max
+                    height: parent.height; radius: 2
+                    color: page.notch.accent
+                  }
+                }
+                Rectangle {
+                  x: groove.width * level.value / level.modelData.max - width / 2
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: 12; height: 12; radius: 6
+                  color: page.notch.ink
+                }
+                MouseArea {
+                  anchors.fill: parent
+                  anchors.margins: -4
+                  cursorShape: Qt.PointingHandCursor
+                  function pick(mouse) {
+                    var v = Math.max(0, Math.min(1, (mouse.x - 4) / groove.width)) * level.modelData.max
+                    page.notch.bar.setGlassLevel(level.modelData.key, v)
+                  }
+                  onPressed: function(mouse) { pick(mouse) }
+                  onPositionChanged: function(mouse) { if (pressed) pick(mouse) }
+                }
+              }
+              Small {
+                anchors.right: parent.right
+                anchors.rightMargin: 12
+                height: parent.height
+                text: Math.round(level.value) + "%"
+                font.pixelSize: page.notch.px(9)
               }
             }
           }

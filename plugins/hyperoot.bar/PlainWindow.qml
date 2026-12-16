@@ -28,7 +28,7 @@ PanelWindow {
   Component.onCompleted: bar.addHost(screenHost)
   Component.onDestruction: bar.removeHost(screenHost)
 
-  color: Commons.Color.bar.background
+  color: bar.surface(Commons.Color.bar.background)
   WlrLayershell.namespace: "hyperoot-bar"
   WlrLayershell.layer: WlrLayer.Top
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None

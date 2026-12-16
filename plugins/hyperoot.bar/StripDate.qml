@@ -144,7 +144,7 @@ Item {
       readonly property real s: Math.min(calendar.shoulder, calendar.cardHeight / 2)
       readonly property real r: Math.min(calendar.cardRadius, Math.max(0, calendar.cardHeight - s))
       ShapePath {
-        fillColor: date.fill
+        fillColor: date.bar.surface(date.fill)
         strokeWidth: -1
         startX: silhouette.l - silhouette.s; startY: silhouette.b
         PathArc { x: silhouette.l; y: silhouette.b - silhouette.s; radiusX: silhouette.s; radiusY: silhouette.s; direction: PathArc.Counterclockwise }

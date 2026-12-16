@@ -63,6 +63,8 @@ Each entry is marked:
 
 ### KeyboardPanel internals
 
+In glass mode the notch finds each rail panel's card, KeyboardPanel's `BorderSurface` child (`id: card`, the child with `borderSpec`, `radius`, `padding` and `color`), and rebinds its `color` to `Commons.Color.popups.background` at the glass alpha. If the card is renamed or stops being a direct `BorderSurface`, the panels go back to solid.
+
 - **Status:** Internal. The most fragile dependency.
 - **Where:** `Ui/KeyboardPanel.qml`: `property int contentWidth`, `property int contentHeight`, `function ensureContent()`, `readonly property Item loadedContent: contentLoader.item`, the `contentHolder` item that holds the loader.
 - **Used by:** `NotchWindow.qml`, `fitPanel()`, `keyboardPanelOf()`, `wrapContent()`, `scrollsItself()`.
@@ -229,5 +231,8 @@ Each entry is marked:
 | `omarchy-theme-set-herdr-app [--activate]` | `apply-theme.sh`; once by hand | Writes Herdr's `omarchy` theme; `--activate` selects it in the app, after which it follows every palette. |
 | `omarchy dock pinned|pin|unpin` | Bar Dock | Pins |
 | `omarchy-theme-refresh` | apply-theme.sh | Fallback |
+| `omarchy-hyprland-window-transparency [opaque\|transparent\|glassy]` | `glass.sh` | Glass mode's windows. `glassy` copies Omarchy's `default/hypr/toggles/window-glassy.lua` (every window at 0.75, blur on, blur rules for `omarchy-*` layers) into `~/.local/state/omarchy/toggles/hypr/`, writes blur requests into terminal and GTK theme files, and reloads Hyprland. With no argument it prints the mode. |
+| `o.window`, `hl.config`, `hl.layer_rule` in `glass.lua` | `~/.config/hypr/hyprland.lua` | Loaded after `require("default.hypr.toggles")` so its window opacity and blur win over the Glassy toggle file. Relies on Omarchy's hyprland.lua loading toggles before the user's trailing lines. |
+| `omarchy-hyprland-workspace-layout-toggle`, `omarchy-toggle-screensaver`, `omarchy-toggle-enabled screensaver-off` | Island toggles | Layout, screensaver |
 
 `hyperoot.dock/DockModel.js` is copied from Omarchy 4.6.1's `shell/plugins/dock/DockModel.js`, because plugins cannot reach the dock service. Refresh it when Omarchy changes how it groups windows.

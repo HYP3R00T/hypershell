@@ -24,7 +24,9 @@ PanelWindow {
   readonly property color fillColor: Commons.Color.bar.background
 
   visible: !hidden && thickness > 0
-  color: fillColor
+  // In glass mode the notch window paints this band with the rest of the
+  // ring, so the strip and the frame are one surface with one blur.
+  color: bar.glassRing ? "transparent" : bar.surface(fillColor)
   WlrLayershell.namespace: "hyperoot-strip"
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None

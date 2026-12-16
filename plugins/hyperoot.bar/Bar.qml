@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 import "ThemeConfig.js" as ThemeConfig
@@ -70,6 +71,73 @@ Item {
   readonly property var notify: notifyHub
   // The clipboard corner ([clipboard] in the theme), top-left.
   readonly property bool clipboardOn: notchMode && ThemeConfig.enabled(ThemeConfig.section(themeConfig, "clipboard"))
+  // Glass mode: while HypeShell Settings' glass.sh has written "on" to this
+  // file, every surface the bar draws takes the alpha on its second line
+  // (the same for every HypeShell surface), and Cinder's hyprland.lua blurs
+  // behind them. Only the surfaces' own backgrounds go through surface();
+  // tiles, text and icons on them stay as they are. With the frame on, the
+  // notch window draws the whole ring then (see NotchWindow's paint).
+  property bool glassOn: false
+  property real glassFileAlpha: 0.7
+  // A dragged opacity shows on the bar's own surfaces at once.
+  readonly property real glassAlpha: glassPending.opacity !== undefined
+    ? Math.max(0.06, glassPending.opacity / 100) : glassFileAlpha
+  readonly property bool glassRing: glassOn && frameThickness > 0
+  function surface(base) { return glassOn ? Qt.rgba(base.r, base.g, base.b, glassAlpha) : base }
+  readonly property string glassScript: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/omarchy/plugins/hyperoot.settings/bin/glass.sh"
+  function toggleGlass() {
+    glassOn = !glassOn
+    Quickshell.execDetached([glassScript, glassOn ? "on" : "off"])
+  }
+  FileView {
+    id: glassFlag
+    path: Commons.Color.stateHome + "/hypershell/glass"
+    printErrors: false
+    watchChanges: true
+    blockLoading: false
+    onLoaded: {
+      glassRetry.stop()
+      var t = String(text())
+      root.glassOn = t.indexOf("on") === 0
+      var m = /alpha=([0-9.]+)/.exec(t)
+      root.glassFileAlpha = m ? Math.max(0, Math.min(1, Number(m[1]))) : 0.7
+    }
+    onLoadFailed: { root.glassOn = false; glassRetry.start() }
+    onFileChanged: reload()
+  }
+  Timer { id: glassRetry; interval: 3000; onTriggered: glassFlag.reload() }
+
+  // The user's two glass levels, opacity and blur, 0-100, from settings.toml's [glass]
+  // (glass.sh's defaults when unset). A slider sets the value here at once
+  // and writes it through glass.sh once the drag settles.
+  SteadyFile {
+    id: hypershellSettings
+    path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/hypershell/settings.toml"
+  }
+  readonly property var glassSettings: ThemeConfig.section(ThemeConfig.parse(hypershellSettings.text), "glass")
+  property var glassPending: ({})
+  function glassLevel(key) {
+    if (glassPending[key] !== undefined) return glassPending[key]
+    return Math.round(ThemeConfig.number(glassSettings, key, key === "opacity" ? 70 : 50, 0, 100))
+  }
+  function setGlassLevel(key, value) {
+    var next = Object.assign({}, glassPending)
+    next[key] = Math.round(value)
+    glassPending = next
+    glassWrite.restart()
+  }
+  Timer {
+    id: glassWrite
+    interval: 160
+    onTriggered: {
+      var pending = root.glassPending
+      for (var key in pending) Quickshell.execDetached([root.glassScript, "set", key, String(pending[key])])
+      glassSettle.restart()
+    }
+  }
+  // Let the file catch up before the slider goes back to reading it.
+  Timer { id: glassSettle; interval: 1200; onTriggered: { hypershellSettings.reread(); root.glassPending = ({}) } }
+
   NotifyHub {
     id: notifyHub
     shell: root.shell

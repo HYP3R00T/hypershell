@@ -17,5 +17,9 @@
   "status.unavailable": "Settings apply to the Cinder theme. Switch to Cinder to change them.",
   "about.body": "Your choices are saved in %1. The theme's own defaults stay in the theme. Applying rebuilds the theme in %2 from both and refreshes it, so terminals and apps follow too. Choices are kept across theme switches and Omarchy updates.",
   "close": "Close",
-  "status.notInstalled": "Run scripts/install-theme.sh cinder from the HypeShell repository first."
+  "status.notInstalled": "Run scripts/install-theme.sh cinder from the HypeShell repository first.",
+  "glass.heading": "Glass",
+  "glass.caption": "See-through, blurred frame, bar, panels and windows, using Omarchy's Glassy windows. Opacity is how solid the glass is, Blur how strongly what is behind it is blurred. Super+Ctrl+G or the island's drop button switches it too.",
+  "glass.blur": "Blur",
+  "glass.opacity": "Opacity"
 }

@@ -91,9 +91,13 @@ PanelWindow {
   readonly property color ink: Commons.Color.bar.text
   readonly property color muted: bar.themeColor("light_foreground", Util.alpha(Commons.Color.bar.text, 0.7))
   readonly property color accent: Commons.Color.accent
-  readonly property color tile: bar.themeColor("dark_background", Commons.Color.popups.background)
+  // In glass mode the cards and tiles on the notch are glass too, at the
+  // surfaces' alpha, over the notch's own glass.
+  readonly property color tileBase: bar.themeColor("dark_background", Commons.Color.popups.background)
+  readonly property color tile: bar.glassOn ? Util.alpha(tileBase, bar.glassAlpha) : tileBase
   readonly property color track: bar.themeColor("lighter_background", Commons.Color.popups.border)
-  readonly property color hoverTile: bar.themeColor("background", Commons.Color.background)
+  readonly property color hoverTileBase: bar.themeColor("background", Commons.Color.background)
+  readonly property color hoverTile: bar.glassOn ? Util.alpha(hoverTileBase, Math.min(1, bar.glassAlpha + 0.2)) : hoverTileBase
   readonly property color selectionTint: bar.themeColor("selection", Util.alpha(Commons.Color.bar.text, 0.2))
   readonly property color wash: hoverTile
   readonly property color selection: Qt.tint(tile, Qt.rgba(selectionTint.r, selectionTint.g, selectionTint.b, 0.4))
@@ -171,8 +175,8 @@ PanelWindow {
     slotSize: window.headerHeight
     // Header widgets (camera, updates) hang their panels under the header.
     strip: Math.max(0, window.thickness + window.headerHeight)
-    // The card's own padding is the gap between the rail and its content.
-    railStrip: Math.max(0, window.railRightTarget - Style.gapsOut)
+    // The card sits one rail gap right of the rail, as HypeShell's pages do.
+    railStrip: Math.max(0, window.railRightTarget + window.railGap - Style.gapsOut)
     bottomStrip: window.bar.stripThickness
     layoutConfig: window.bar.layout
     onPanelRequested: function(slot) { window.openPanel(slot) }
@@ -430,7 +434,7 @@ PanelWindow {
   readonly property real expandedTarget: Math.max(hoverWidth, controlWidth)
   readonly property real expandedWidth: expandedTarget
   readonly property real cardRightGap: Math.max(4, sideInset - Style.spacing.popupPadding)
-  readonly property real cardWidth: expandedTarget - sideInset - railWidth - cardRightGap
+  readonly property real cardWidth: expandedTarget - sideInset - railWidth - railGap - cardRightGap
 
   readonly property real notchWidth: Math.round(compactWidth
     + hoverProgress * (hoverWidth - compactWidth)
@@ -454,7 +458,11 @@ PanelWindow {
   readonly property real cardTop: thickness + headerHeight + controlsTop + togglesHeight + togglesGap
   readonly property real controlsOpacity: Math.max(0, Math.min(1, (expandProgress - 0.22) / 0.62))
 
-  // The frame's top strip, the notch and its shoulders: one fill.
+  // The frame's top strip, the notch and its shoulders: one fill. In glass
+  // mode the same fill is the whole frame ring instead (sides and bottom
+  // strip band too, the frame and strip drawing none), so every band is one
+  // see-through surface with one blur: separate surfaces blur what is
+  // behind each on its own and meet in a visible edge.
   Shape {
     id: paint
     anchors.fill: parent
@@ -465,9 +473,14 @@ PanelWindow {
     readonly property real b: window.thickness + window.notchHeight
     readonly property real s: Math.max(0, Math.min(window.radius, window.notchWidth / 2))
     readonly property real rad: Math.max(0, Math.min(window.radius, window.notchWidth / 2, window.notchHeight / 2))
+    readonly property bool ring: window.bar.glassRing
+    // The window hole, as the frame cuts it: one thickness in from the sides
+    // and top, the strip's height from the bottom, rounded like windows.
+    readonly property real hb: height - (window.bar.stripThickness > 0 ? window.bar.stripThickness : t)
+    readonly property real hr: Math.max(0, Math.min(Style.cornerRadius, (width - 2 * t) / 2, (hb - t) / 2))
 
     ShapePath {
-      fillColor: window.fillColor
+      fillColor: paint.ring ? "transparent" : window.bar.surface(window.fillColor)
       strokeWidth: -1
       startX: 0; startY: 0
       PathLine { x: paint.width; y: 0 }
@@ -482,6 +495,34 @@ PanelWindow {
       PathArc { x: paint.l - paint.s; y: paint.t; radiusX: paint.s; radiusY: paint.s; direction: PathArc.Counterclockwise }
       PathLine { x: 0; y: paint.t }
       PathLine { x: 0; y: 0 }
+    }
+    // Glass: the screen less the hole, the notch hanging into the hole.
+    ShapePath {
+      fillColor: paint.ring ? window.bar.surface(window.fillColor) : "transparent"
+      fillRule: ShapePath.OddEvenFill
+      strokeWidth: -1
+      startX: 0; startY: 0
+      PathLine { x: paint.width; y: 0 }
+      PathLine { x: paint.width; y: paint.height }
+      PathLine { x: 0; y: paint.height }
+      PathLine { x: 0; y: 0 }
+      PathMove { x: paint.t + paint.hr; y: paint.t }
+      PathLine { x: paint.l - paint.s; y: paint.t }
+      PathArc { x: paint.l; y: paint.t + paint.s; radiusX: paint.s; radiusY: paint.s }
+      PathLine { x: paint.l; y: paint.b - paint.rad }
+      PathArc { x: paint.l + paint.rad; y: paint.b; radiusX: paint.rad; radiusY: paint.rad; direction: PathArc.Counterclockwise }
+      PathLine { x: paint.r - paint.rad; y: paint.b }
+      PathArc { x: paint.r; y: paint.b - paint.rad; radiusX: paint.rad; radiusY: paint.rad; direction: PathArc.Counterclockwise }
+      PathLine { x: paint.r; y: paint.t + paint.s }
+      PathArc { x: paint.r + paint.s; y: paint.t; radiusX: paint.s; radiusY: paint.s }
+      PathLine { x: paint.width - paint.t - paint.hr; y: paint.t }
+      PathArc { x: paint.width - paint.t; y: paint.t + paint.hr; radiusX: paint.hr; radiusY: paint.hr }
+      PathLine { x: paint.width - paint.t; y: paint.hb - paint.hr }
+      PathArc { x: paint.width - paint.t - paint.hr; y: paint.hb; radiusX: paint.hr; radiusY: paint.hr }
+      PathLine { x: paint.t + paint.hr; y: paint.hb }
+      PathArc { x: paint.t; y: paint.hb - paint.hr; radiusX: paint.hr; radiusY: paint.hr }
+      PathLine { x: paint.t; y: paint.t + paint.hr }
+      PathArc { x: paint.t + paint.hr; y: paint.t; radiusX: paint.hr; radiusY: paint.hr }
     }
   }
 
@@ -1227,6 +1268,9 @@ PanelWindow {
       if (seen[id]) return
       var slot = screenHost.slotFor(id)
       if (!slot || !slot.rail || !slot.hasPanel) return
+      // A widget that hides itself (the Shure MV7+ panel with no MV7+
+      // plugged in) gets no tab, as it gets no place on Omarchy's bar.
+      if (slot.item && slot.item.visible === false) return
       seen[id] = true
       var known = knownTabs[id] || { label: id.replace(/^[^.]*\./, ""), icon: "", glyph: "󰏗" }
       out.push({ id: id, label: known.label, icon: known.icon, glyph: known.glyph, slot: slot })
@@ -1289,6 +1333,30 @@ PanelWindow {
     }
     return null
   }
+  // KeyboardPanel's card (its BorderSurface, id card) paints
+  // Commons.Color.popups.background; in glass mode these notch-only
+  // instances paint it at the glass alpha, and glass.lua blurs behind the
+  // omarchy-keyboard-panel layer.
+  function cardOf(item, depth) {
+    if (!item || depth > 4) return null
+    var list = item.data || item.children || []
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i]
+      if (c && c.borderSpec !== undefined && c.radius !== undefined && c.color !== undefined && c.padding !== undefined)
+        return c
+      var found = cardOf(c, depth + 1)
+      if (found) return found
+    }
+    return null
+  }
+  function glassCard(kp) {
+    var card = cardOf(kp, 0)
+    if (!card || card.hypershellGlass) return
+    card.color = Qt.binding(function() {
+      var base = Commons.Color.popups.background
+      return window.bar.glassOn ? Qt.rgba(base.r, base.g, base.b, window.bar.glassAlpha) : base
+    })
+  }
   function scrollsItself(item, depth) {
     if (!item || depth > 8) return false
     if (depth > 0 && item.contentY !== undefined && item.flickableDirection !== undefined) return true
@@ -1300,6 +1368,7 @@ PanelWindow {
   function fitPanel(slot) {
     var kp = keyboardPanelOf(slot.item, 0, [])
     if (!kp) return
+    glassCard(kp)
     kp.contentWidth = Qt.binding(function() { return Math.round(window.cardWidth) })
     kp.contentHeight = Qt.binding(function() { return Math.round(window.bodyTarget) })
     var content = kp.ensureContent()

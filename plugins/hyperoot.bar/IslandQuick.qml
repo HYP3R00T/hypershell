@@ -17,6 +17,9 @@ import qs.Commons
 //   Night light     Omarchy's nightlight service
 //   Screensaver     omarchy-toggle-screensaver (on unless the
 //                   screensaver-off flag is set)
+//   Glass           HypeShell's glass mode (Settings' glass.sh): Omarchy's
+//                   Glassy windows plus see-through, blurred HypeShell
+//                   surfaces
 //   Record          omarchy-capture-screenrecording --stop-recording, or
 //                   Omarchy's screen-record menu to start one
 Item {
@@ -68,6 +71,8 @@ Item {
         run: function() { if (quick.notch.nightService) quick.notch.nightService.setNightlight(!quick.notch.nightService.enabled) } },
       { icon: "saver", label: "Screensaver", on: !quick.screensaverOff,
         run: function() { quick.run(["omarchy-toggle-screensaver"]) } },
+      { icon: "glass", label: "Glass", on: quick.notch.bar.glassOn,
+        run: function() { quick.notch.bar.toggleGlass() } },
       { icon: quick.recording ? "record-stop" : "record", label: quick.recording ? "Stop recording" : "Record the screen", on: quick.recording,
         run: function() {
           quick.run(quick.recording ? ["omarchy-capture-screenrecording", "--stop-recording"]

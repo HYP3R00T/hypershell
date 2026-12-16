@@ -34,7 +34,7 @@ Rajesh's choices that shape HypeShell, newest first. Each entry says what was de
 ## 2026-12-15
 
 - **No patching Omarchy.** Nothing under `/usr/share/omarchy` is edited, copied over or hooked. HypeShell uses only plugin APIs, commands and user files, and records every internal it reads in [Omarchy dependencies](omarchy-dependencies.md).
-- **Solid surfaces.** Transparency and blur were dropped from the first Carbon attempt. Cinder's surfaces are solid. A glass mode for recordings may come later, using Omarchy's Glassy toggles.
+- **Solid surfaces by default, glass on demand.** Transparency and blur were dropped from the first Carbon attempt because of seams and a second opacity setting. Cinder's surfaces are solid. On 2026-12-16 Rajesh asked for blur and transparency for the whole system, windows included, so glass mode is one switch (`glass.sh`) that turns on Omarchy's own Glassy windows and gives every HypeShell surface one shared alpha. In glass mode the notch window paints the whole frame ring as one surface, since Hyprland blurs each surface on its own and two meet in an edge. Opacity and blur are the two user levels in `settings.toml`: Rajesh found transparency, blur and darkness unclear (a 0-90 slider whose label did not match its knob, and a darkness that barely showed), so darkness went and opacity drives HypeShell surfaces, Omarchy's panels and windows together. Defaults are Opacity 70 and Blur 50, which Rajesh picked on Cinder Black as dark enough to read. The control centre's Omarchy "Transparency" switch went: glass replaces it, and "Gaps" became "Window gaps" with a line saying what it does.
 
 ## Personal settings that fight the theme
 

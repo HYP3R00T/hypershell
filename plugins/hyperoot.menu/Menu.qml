@@ -140,6 +140,7 @@ Item {
       section = model.entries["appearance"] ? "appearance" : (sections[0] || "")
     }
     hoverArmed = false
+    glassFlag.reload()
     opened = true
     focusTimer.restart()
   }
@@ -222,6 +223,18 @@ Item {
   readonly property real sidebarWidth: Math.min(140, 0.4 * (cardWidth - 2 * margin))
 
   readonly property color fill: Commons.Color.bar.background
+
+  // Glass mode (HypeShell Settings' glass.sh writes "on" here): the card
+  // takes the alpha glass.sh writes on the flag's second line, and Cinder's hyprland.lua blurs
+  // behind it. Read again on each open, since the file may be new.
+  readonly property string glassPath: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/hypershell/glass"
+  FileView { id: glassFlag; path: root.glassPath; printErrors: false; watchChanges: true; blockLoading: true; onFileChanged: reload() }
+  readonly property bool glassOn: String(glassFlag.text()).indexOf("on") === 0
+  readonly property real glassAlpha: {
+    var m = /alpha=([0-9.]+)/.exec(String(glassFlag.text()))
+    return m ? Math.max(0, Math.min(1, Number(m[1]))) : 0.7
+  }
+  readonly property color surfaceFill: glassOn ? Qt.rgba(fill.r, fill.g, fill.b, glassAlpha) : fill
   readonly property color ink: Commons.Color.menu.text
   function tint(alpha) { return Qt.rgba(ink.r, ink.g, ink.b, alpha) }
   readonly property color selectedFill: tint(0.10)
@@ -245,7 +258,7 @@ Item {
     BottomCard {
       id: card
       shown: root.opened
-      fill: root.fill
+      fill: root.surfaceFill
       baseInset: root.stripThickness
       cardWidth: root.cardWidth
       cardHeight: root.cardHeight

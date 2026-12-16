@@ -9,7 +9,7 @@ Screen Frame is an Omarchy service plugin that draws a solid frame around the de
 - The bar's edge and size come from Omarchy's plugin API, so a top, bottom or side bar all work. While the bar is hidden, the frame takes all four edges.
 - The frame colour is the bar background (`Commons.Color.bar.background`) and the inner corner radius is Hyprland's rounding (`Style.cornerRadius`).
 - The overlay hides on a screen showing a fullscreen window. Maximized windows keep the frame.
-- While `~/.local/state/hypershell/glass` exists, the frame uses the `[glass] alpha` of its colour. Nothing creates that file yet.
+- While `~/.local/state/hypershell/glass` says `on` (glass mode, see HypeShell Settings' `glass.sh`), the frame draws nothing: with the notch bar on, the notch window paints the whole ring as one surface so its bands blur alike. Without the notch bar it uses the flag's alpha of its colour.
 
 ## Install
 

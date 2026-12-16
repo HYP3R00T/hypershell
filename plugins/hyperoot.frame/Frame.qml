@@ -49,24 +49,37 @@ Item {
   readonly property int stripThickness: ThemeConfig.enabled(ThemeConfig.section(config, "notch"))
     && ThemeConfig.enabled(ThemeConfig.section(config, "strip"))
     ? Math.round(ThemeConfig.number(ThemeConfig.section(config, "strip"), "thickness", 42, 24, 96)) : 0
-  readonly property real glassAlpha: ThemeConfig.number(ThemeConfig.section(config, "glass"), "alpha", 0.35, 0, 1)
+  // With the notch bar on, glass mode hands the whole ring to the notch's
+  // window, so the top band, the sides and the bottom strip are one
+  // see-through surface with one blur and no seams between them.
+  readonly property bool notchOn: ThemeConfig.enabled(ThemeConfig.section(config, "notch"))
 
-  // Glass recording mode is on while this flag file exists (Phase 5).
+  // Glass mode is on while this file says "on" (HypeShell Settings'
+  // glass.sh rewrites it in place). Until it exists, look again now and then.
   property bool glassOn: false
+  property real glassAlpha: 0.7
   FileView {
     id: glassFlag
     path: root.stateHome + "/hypershell/glass"
     printErrors: false
     watchChanges: true
     blockLoading: false
-    onLoaded: root.glassOn = true
-    onLoadFailed: root.glassOn = false
+    onLoaded: {
+      glassRetry.stop()
+      var t = String(text())
+      root.glassOn = t.indexOf("on") === 0
+      var m = /alpha=([0-9.]+)/.exec(t)
+      root.glassAlpha = m ? Math.max(0, Math.min(1, Number(m[1]))) : 0.7
+    }
+    onLoadFailed: { root.glassOn = false; glassRetry.start() }
     onFileChanged: reload()
   }
+  Timer { id: glassRetry; interval: 3000; onTriggered: glassFlag.reload() }
 
   // The one place a frame colour is made: solid, or the glass alpha of the
   // same colour while glass mode is on.
   function fill(base) {
+    if (root.glassOn && root.notchOn) return "transparent"
     return root.glassOn ? Util.alpha(base, root.glassAlpha) : base
   }
   readonly property color frameColor: fill(Commons.Color.bar.background)

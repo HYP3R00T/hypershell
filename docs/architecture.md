@@ -24,7 +24,7 @@ The Cinder theme folder holds:
 
 - `colors.toml`: the palette, the single source of every colour. `darker_background` is the frame colour. `accent` is the user's accent.
 - `shell.toml`: hand-written styles for Omarchy's own shell surfaces (bar, popups, menus, lock, polkit, notifications). Lines ending in `# accent` carry the accent and are rewritten when it changes.
-- `hyprland.lua`: rounding 12, gaps 6 inside and 16 outside, 1 px borders, and a blur rule for `hyperoot-*` layers that only applies in glass mode.
+- `hyprland.lua`: rounding 12, gaps 6 inside and 16 outside, 1 px borders, and a blur rule for `hyperoot-*` layers that only applies while glass mode is on.
 - `hypershell.toml`: HypeShell's opt-in. Each `hyperoot.*` plugin reads the staged copy at `~/.local/state/omarchy/current/theme/hypershell.toml` and draws its Cinder surface only while the matching section (`[frame]`, `[notch]`, `[strip]`, `[corner]`) is enabled. Switching to any theme without this file turns the frame off and makes the bar a plain bar, with no change to `shell.json`.
 
 ### Theme build and user settings
@@ -103,11 +103,26 @@ o.bind("SUPER + CTRL + UP", "Previous palette", "omarchy-shell hyperoot-island p
 o.bind("SUPER + CTRL + DOWN", "Next palette", "omarchy-shell hyperoot-island palette next")
 o.bind("SUPER + CTRL + ALT + LEFT", "Previous wallpaper", "omarchy-shell hyperoot-island wallpaper prev")
 o.bind("SUPER + CTRL + ALT + RIGHT", "Next wallpaper", "omarchy-shell hyperoot-island wallpaper next")
+o.bind("SUPER + CTRL + G", "Glass mode", "~/.config/omarchy/plugins/hyperoot.settings/bin/glass.sh toggle")
 ```
 
 Super+Ctrl+Left and Right are Omarchy's grouped-window focus, so the wallpaper switcher takes Super+Ctrl+Alt+Left and Right.
 
 The launcher uses the app library Omarchy hands `menu` plugins (`shell.appLibrary`). The menu reads Omarchy's `default/omarchy/omarchy-menu.jsonc` and the user's `~/.config/omarchy/extensions/omarchy-menu.jsonc`. On a theme without `[notch]` and `[strip]`, both open Omarchy's own launcher or menu instead.
+
+## Glass mode
+
+Solid is the default. Glass makes the whole desktop see-through with what is behind it blurred: the frame, notch, strip, corners, calendar, launcher, menu and HypeShell Settings, and every app window. One switch drives it, `hyperoot.settings/bin/glass.sh on|off|toggle|status`, reached from the island's drop button, the control centre's Settings page, HypeShell Settings' Appearance page and Super+Ctrl+G.
+
+- **Windows** use Omarchy's own Glassy mode (`omarchy-hyprland-window-transparency glassy`): every window at 0.75 opacity, blur on, terminals and GTK apps asking for blur. There is no second opacity setting. The mode the user had before (transparent or opaque) is saved and given back when glass goes off.
+- **HypeShell surfaces** read `~/.local/state/hypershell/glass`: `on` or `off`, then `alpha=` the surfaces' alpha. While it says `on`, each draws its own background at that alpha; tiles, text and icons stay as they are. Cinder's `hyprland.lua` adds a blur layer rule for `hyperoot-*` with `ignore_alpha = 0.05`, so the frame's empty middle is not blurred. Omarchy's switch reloads Hyprland, which picks the rule up.
+- **One surface for the frame.** Hyprland blurs each surface on its own, so two surfaces side by side meet in a visible edge even at the same colour and alpha; that was the darker bottom strip. In glass mode the notch window, already full-screen, paints the whole ring in one path: top band, sides, the bottom strip's band and the notch hanging into the hole. The frame and the strip then draw no background, and the strip's buttons sit on the ring.
+- **Levels.** Two, in `[glass]` of `~/.config/hypershell/settings.toml`, set with `glass.sh set opacity|blur <0-100>` from sliders under the Glass switch on the control centre's Settings page and in HypeShell Settings. Opacity (default 70, chosen by Rajesh on Cinder Black) is how solid the glass is: HypeShell surfaces at alpha `opacity/100`, windows from 0.5 at 0 through Glassy's 0.75 at 50 to solid at 100. Blur (default 50) is Hyprland's blur: none at 0, Omarchy's Glassy look (size 4, 2 passes) at 50, size 8 with 3 passes at 100. Hyprland brightness stays Omarchy's.
+- **Who sets Hyprland.** `hyperoot.settings/glass.lua` sets the window opacity rule and the blur, and a blur rule for `omarchy-keyboard-panel` with a low `ignore_alpha`. `~/.config/hypr/hyprland.lua` loads it after Omarchy's toggles, so it has the last word over Glassy's 0.75 and blur. A level change reloads Hyprland.
+- **Cards on the glass.** In glass mode the notch's tiles and the rail are glass at the same alpha, and so are Omarchy's panels in the control centre: their KeyboardPanel card colour is rebound to `popups.background` at that alpha (see the Omarchy dependencies).
+- **Live.** The flag is rewritten in place, so the shell's file watchers see it and every surface changes colour where it is, with no restart and no change of size. Slider writes wait for the drag to settle.
+
+The notification and clipboard corners and the calendar still paint their own silhouettes over the ring while they are open.
 
 ## Accent change
 
@@ -133,6 +148,9 @@ If a theme switch is already running, it falls back to `omarchy-theme-refresh`.
 | `~/.local/state/hypershell/wallpapers.json` | `wallpapers.sh` | The last wallpaper picked for each palette |
 | `~/.local/state/hypershell/backgrounds/<theme>-<palette>/` | `wallpapers.sh` | A wallpaper drawn from a palette that has none |
 | `~/.config/omarchy/shell.json` | `omarchy bar use`, `omarchy plugin enable` | `bar.id = hyperoot.bar`, `bar.layout`, enabled plugins, `dock.visibility = off` |
-| `~/.config/hypr/bindings.lua` | the user | The seven key bindings above |
+| `~/.config/hypr/bindings.lua` | the user | The eight key bindings above |
 | `~/.local/state/hypershell/notifications.json` | Notch Bar | The Do Not Disturb hold, the user's own Do Not Disturb, hidden keys and the list's clear time |
-| `~/.local/state/hypershell/glass` | nothing yet | Glass mode flag |
+| `~/.local/state/hypershell/glass` | `glass.sh` | Glass mode: `on` or `off` and the surfaces' alpha, rewritten in place |
+| `~/.config/hypershell/settings.toml` `[glass]` | `glass.sh set` | Opacity and blur levels |
+| `~/.config/hypr/hyprland.lua` | the user | One `pcall(dofile, …/hyperoot.settings/glass.lua)` line at the end, after Omarchy's toggles |
+| `~/.local/state/hypershell/glass-windows` | `glass.sh` | Omarchy's window mode before glass, given back when glass goes off |

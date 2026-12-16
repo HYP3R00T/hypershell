@@ -34,6 +34,12 @@ A choice on screen is pending until you press Apply. Applying runs [bin/apply-th
 
    An accent change takes under half a second. The shell keeps running, and nothing in the notch, frame or strip is rebuilt. A full `omarchy-theme-refresh` is only the fallback, when a theme switch is already in progress.
 
+Glass mode is the switch at the foot of Appearance. It applies at once, not with Apply: [bin/glass.sh](bin/glass.sh) `on|off|toggle|status` turns on Omarchy's Glassy windows (`omarchy-hyprland-window-transparency glassy`, keeping the mode you had to give back) and writes `on` or `off` to `~/.local/state/hypershell/glass`, which every HypeShell surface and Cinder's `hyprland.lua` read. The notch's island and Settings page and Super+Ctrl+G use the same script. Under the switch, Opacity (how solid the glass is, default 70) and Blur (default 50), both 0-100, write `[glass]` in `settings.toml` through `glass.sh set` and apply live to HypeShell's surfaces, Omarchy's panels in the control centre and every window; see the script's header for what each sets. The window and blur half is [glass.lua](glass.lua), which needs one line at the end of `~/.config/hypr/hyprland.lua`:
+
+```lua
+pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/hyperoot.settings/glass.lua")
+```
+
 Reset clears the theme's section from `settings.toml`, so the theme's own defaults apply again.
 
 The built theme folder carries a `.hypershell-generated` marker. The script replaces only a folder that has that marker or a symlink. It refuses to touch a theme folder that someone else made. Omarchy does not copy dot files when it applies a theme, so the marker stays out of the applied theme.

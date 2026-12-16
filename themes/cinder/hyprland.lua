@@ -52,16 +52,22 @@ hl.config({
   },
 })
 
--- Glass recording mode groundwork. HypeShell surfaces use fixed hyperoot-*
--- layer namespaces; while `hypershell glass on` has written its flag, blur
--- them the same way Omarchy's Glassy toggle blurs omarchy-bar. Omarchy's own
--- toggles turn blur on and fade windows, so nothing here does that.
+-- Glass mode. HypeShell surfaces use fixed hyperoot-* layer namespaces; while
+-- HypeShell Settings' glass.sh has written "on" to the flag, blur them the
+-- same way Omarchy's Glassy toggles blur omarchy-bar. The plugins draw their
+-- backgrounds at the alpha glass.sh writes on the flag's second line (the
+-- user's opacity level, as low as 0.06), and ignore_alpha keeps the frame's
+-- empty middle unblurred. glass.sh turns on Omarchy's own Glassy
+-- windows, which turns blur on and fades windows, so nothing here does that.
 local glass_flag = io.open(state_home .. "/hypershell/glass", "r")
 if glass_flag then
+  local glass = glass_flag:read("l") or ""
   glass_flag:close()
-  hl.layer_rule({
-    match = { namespace = "^hyperoot-.+$" },
-    blur = true,
-    ignore_alpha = 0.3,
-  })
+  if glass:match("^on") then
+    hl.layer_rule({
+      match = { namespace = "^hyperoot-.+$" },
+      blur = true,
+      ignore_alpha = 0.05,
+    })
+  end
 end

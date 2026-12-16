@@ -171,7 +171,7 @@ PanelWindow {
     readonly property real w: corner.width
     readonly property real s: Math.min(corner.shoulder, corner.drawerW / 2, corner.drawerH / 2)
     ShapePath {
-      fillColor: corner.fill
+      fillColor: corner.bar.surface(corner.fill)
       strokeWidth: -1
       startX: silhouette.l - silhouette.s; startY: 0
       PathLine { x: silhouette.w; y: 0 }

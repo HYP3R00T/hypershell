@@ -49,8 +49,3 @@ enabled = true
 # Screen Frame plugin reserves it and rounds the window hole above it.
 enabled = true
 thickness = 42
-
-[glass]
-# Recording mode (Phase 5). One alpha for every hyperoot-* surface while glass
-# is on; 0.35 matches the cap Omarchy's glassy bar uses, so frame and bar match.
-alpha = 0.35

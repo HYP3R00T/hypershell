@@ -29,7 +29,7 @@ Install the plugins with `mise run install-plugins`, then `omarchy plugin enable
 | `palettes/` | Eight more palettes (`<name>.toml`, the `colors.toml` keys each sets) and `index.json`, the list with five swatches each, read by HypeShell Settings and the notch's palette switcher |
 | `shell.toml` | Omarchy shell surface styles; lines marked `# accent` follow the accent |
 | `hyprland.lua` | Rounding 12, gaps 6 and 16, 1 px borders, the glass blur rule |
-| `hypershell.toml` | Which HypeShell surfaces draw: `[frame]`, `[notch]`, `[strip]`, `[corner]`, `[clipboard]`, `[glass]` |
+| `hypershell.toml` | Which HypeShell surfaces draw: `[frame]`, `[notch]`, `[strip]`, `[corner]`, `[clipboard]` |
 
 ## Relies on
 

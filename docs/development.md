@@ -15,7 +15,7 @@ mise install
 
 ## Work on a change
 
-Read the affected source and [design](designs/SITEMAP.md). Keep the change focused, run the relevant checks, and update any docs affected by the change.
+Read the affected source, its README and [architecture](architecture.md). Keep the change focused, run the relevant checks, and update any docs affected by the change.
 
 ## Repository checks
 
@@ -33,8 +33,20 @@ Run `mise exec -- pnpm --dir website install --frozen-lockfile` to install depen
 
 ## Omarchy
 
-Applying a theme from this repository changes the active desktop. See the [wallpaper instructions](../README.md#install-standalone-wallpapers) for standalone wallpapers.
+Installing changes the running desktop.
 
-## Designs and documentation
+- `mise run install-plugins` copies every plugin in `plugins/` to `~/.config/omarchy/plugins/`, validates each and restarts the shell. `./scripts/install-plugins.sh <id>…` installs only those.
+- `mise run install-theme cinder` copies the theme's defaults to `~/.local/share/hypershell/themes/cinder/` and builds `~/.config/omarchy/themes/cinder/` with the user's settings. Run it after every theme edit.
+- `qs log -p /usr/share/omarchy/shell` shows the shell log; filter it for `hyperoot`.
 
-Keep feature designs in [docs/designs/](designs/SITEMAP.md) and register them in the index. Record review and implementation status separately. Put requirements, decisions, trade-offs, and verification in the owning design. Keep prose paragraphs on one source line. Use headings and lists for explanations. Reserve tables for short comparisons or lookups, and preserve structural line breaks in tables and code blocks.
+After an Omarchy update, follow [maintenance](maintenance.md). See the [wallpaper instructions](../README.md#install-standalone-wallpapers) for standalone wallpapers.
+
+## Documentation
+
+- [Architecture](architecture.md) describes how the pieces fit and must match the code.
+- [Omarchy dependencies](omarchy-dependencies.md) lists every Omarchy behaviour the code relies on, with a check. Add an entry when code starts relying on something new.
+- [Maintenance](maintenance.md) is the post-update check.
+- [Decisions](decisions.md) records the owner's choices, newest first.
+- Each plugin README follows one format: what it does, install, settings, and what it relies on.
+
+Keep prose paragraphs on one source line. Use headings and lists for explanations. Reserve tables for short comparisons or lookups, and preserve structural line breaks in tables and code blocks.

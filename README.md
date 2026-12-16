@@ -8,9 +8,12 @@ Run `mise run site` to open the [interactive website preview](website/).
 
 - [**Bar Dock**](plugins/hyperoot.dock/) - pinned and running apps from Omarchy's dock, shown in the bar.
 - [**Screen Frame**](plugins/hyperoot.frame/) - a solid frame with rounded inner corners around the desktop, for themes that opt in (Cinder).
-- [**Notch Island**](plugins/hyperoot.notch/) - a notch at the top of the frame that grows into an island with media, connections, volume, and notifications.
+- [**Notch Bar**](plugins/hyperoot.bar/) - a replacement bar: a notch hanging from the frame that opens into a control centre with your bar widgets and their panels, plus a bottom strip and a notification corner that new notifications slide out of, or a plain bar on other themes.
+- [**Notch Launcher**](plugins/hyperoot.launcher/) - an app search card that grows out of the notch (Super+Space).
+- [**Bottom Menu**](plugins/hyperoot.menu/) - Omarchy's menu as a card with a sidebar (Super+Alt+Space).
+- [**HypeShell Settings**](plugins/hyperoot.settings/) - a settings window for the accent and palette (Super+Ctrl+/).
 
-Install or update every plugin in `plugins/` with `mise run install-plugins`. It copies each folder into `~/.config/omarchy/plugins/`, validates it, and restarts the shell; enable a new one once with `omarchy plugin enable <id>`.
+Install or update every plugin in `plugins/` with `mise run install-plugins`. It copies each folder into `~/.config/omarchy/plugins/`, validates it, and restarts the shell; enable a new one once with `omarchy plugin enable <id>`, or select the bar with `omarchy bar use hyperoot.bar`.
 
 [**Dynamic Workspaces**](https://github.com/HYP3R00T/omarchy-dynamic-workspaces) and [**Workspace Scenes**](https://github.com/HYP3R00T/omarchy-workspace-scenes) are maintained in separate repositories.
 
@@ -18,7 +21,7 @@ Install or update every plugin in `plugins/` with `mise run install-plugins`. It
 
 Each theme lives in its own folder under `themes/`.
 
-- [**Cinder**](themes/cinder/) - a frame-style theme with warm near-black surfaces and an ember accent. Draws its frame and notch through the Screen Frame and Notch Island plugins; see the [design](docs/designs/cinder-theme.md).
+- [**Cinder**](themes/cinder/) - a frame-style theme with pure black and neutral grey surfaces and a neutral accent you can change. Draws its frame and notch through the Screen Frame and Notch Bar plugins; see the [architecture](docs/architecture.md).
 
 ## Install standalone wallpapers
 
@@ -40,6 +43,6 @@ other wallpapers in that folder. Press **Super + Ctrl + W** to choose one.
 | --- | --- |
 | `themes/` | One folder per theme, including its matching wallpapers |
 | `plugins/` | One folder per Omarchy shell plugin |
-| `wallpapers/` | Standalone wallpapers and [artist credits](wallpapers/CREDITS.md) |
+| `wallpapers/` | Standalone wallpapers and [artist credits](wallpapers/CREDITS.md); Cinder's own are in `themes/cinder/backgrounds/` |
 
-See the [development guide](docs/development.md) for setup and verification, the [design index](docs/designs/SITEMAP.md) for feature designs, and [Contributing](CONTRIBUTING.md) for submitting changes. See [LICENSE](LICENSE) for licensing.
+See the [development guide](docs/development.md) for setup and verification, the [architecture](docs/architecture.md) for how the pieces fit, [maintenance](docs/maintenance.md) for the check after an Omarchy update, and [Contributing](CONTRIBUTING.md) for submitting changes. See [LICENSE](LICENSE) for licensing.

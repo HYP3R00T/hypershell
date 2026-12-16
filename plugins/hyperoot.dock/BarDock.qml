@@ -18,6 +18,15 @@ BarWidget {
   moduleName: "hyperoot.dock"
 
   readonly property bool showAppsButton: root.setting("appsButton", true) !== false
+  // Optional look settings, for hosts that draw the dock larger (the notch
+  // bar's bottom strip uses Carbon v1's 24 px icons on a 36 px pitch).
+  function sizeSetting(key, fallback) {
+    var value = Number(root.setting(key, 0))
+    return isFinite(value) && value >= 8 && value <= 96 ? Math.round(value) : fallback
+  }
+  readonly property bool showIndicators: root.setting("indicators", true) !== false
+  readonly property bool dimIdle: root.setting("dimIdle", true) !== false
+  readonly property real hoverScale: Math.max(1, Math.min(1.5, Number(root.setting("hoverScale", 1)) || 1))
 
   Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
@@ -53,6 +62,23 @@ BarWidget {
   }
 
   Component.onCompleted: pinsProc.running = true
+
+  // Moves a pinned app to another place among the pins and saves the order
+  // through `omarchy dock pinned`, Omarchy's own list.
+  function movePin(key, to) {
+    var order = root.installedPins.slice()
+    var from = order.indexOf(key)
+    if (from < 0) return
+    to = Math.max(0, Math.min(order.length - 1, to))
+    if (to === from) return
+    order.splice(from, 1)
+    order.splice(to, 0, key)
+    // Keep pins whose app isn't installed, at the end, so nothing is lost.
+    var rest = root.pins.filter(function(id) { return order.indexOf(id) < 0 })
+    var all = order.concat(rest)
+    root.pins = all
+    Util.execArgv(["omarchy-dock", "pinned"].concat(all))
+  }
 
   function setPinned(key, pinned) {
     if (!root.safeId(key)) return
@@ -258,9 +284,9 @@ BarWidget {
 
   // ---- Layout -----------------------------------------------------------
 
-  readonly property int slotSize: root.vertical ? root.barSize : Style.bar.iconSlot
-  readonly property int slotLength: root.vertical ? Style.bar.iconSlot : root.barSize
-  readonly property int iconSize: Style.bar.iconCanvas
+  readonly property int slotSize: root.vertical ? root.barSize : root.sizeSetting("slotSize", Style.bar.iconSlot)
+  readonly property int slotLength: root.vertical ? root.sizeSetting("slotSize", Style.bar.iconSlot) : root.barSize
+  readonly property int iconSize: root.sizeSetting("iconSize", Style.bar.iconCanvas)
 
   implicitWidth: row.implicitWidth
   implicitHeight: row.implicitHeight
@@ -277,10 +303,17 @@ BarWidget {
       visible: root.showAppsButton
       text: "\u{F003B}"
       centerFigures: false
+      // The grid glyph is drawn at the bar's icon size; grow it with larger icons.
+      scale: root.iconSize > Style.bar.iconCanvas ? root.iconSize * 0.66 / Style.bar.iconSize : 1
       fixedWidth: root.slotSize
       fixedHeight: root.slotLength
       tooltipText: strings.t("apps")
-      onPressed: function(mouseButton) { Util.execArgv(["omarchy-shell", "omarchy.dock", "apps"]) }
+      // HypeShell's launcher on its full grid when it is installed, the same
+      // one Super+Space and the notch open; Omarchy's app grid otherwise.
+      onPressed: function(mouseButton) {
+        Util.execArgv(["bash", "-c", "[[ -d ${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/hyperoot.launcher ]] "
+          + "&& exec omarchy-shell shell summon hyperoot.launcher '{\"all\":true}'; exec omarchy-shell omarchy.dock apps"])
+      }
     }
 
     Repeater {
@@ -289,6 +322,12 @@ BarWidget {
       WidgetButton {
         id: slot
         required property string key
+        required property int index
+        readonly property bool pinned: root.installedPins.indexOf(key) >= 0
+        // The first open app that isn't pinned gets a thin divider before it.
+        readonly property bool firstLoose: !pinned && index > 0 && root.installedPins.indexOf(slotModel.get(index - 1).key) >= 0
+        property bool dragging: drag.active
+        z: dragging ? 2 : 0
 
         readonly property var item: root.itemsByKey[key] || null
         readonly property bool running: !!item && item.windows.length > 0
@@ -313,7 +352,33 @@ BarWidget {
           else root.activate(slot.key)
         }
 
+        // Pinned icons drag sideways to reorder; the order is saved on release.
+        DragHandler {
+          id: drag
+          target: null
+          enabled: slot.pinned && !root.vertical
+          xAxis.enabled: true
+          yAxis.enabled: false
+          dragThreshold: 6
+          onActiveChanged: {
+            if (active) { root.close(); return }
+            var step = Math.round(translation.x / root.slotSize)
+            if (step !== 0) root.movePin(slot.key, root.installedPins.indexOf(slot.key) + step)
+          }
+        }
+
         Rectangle {
+          visible: slot.firstLoose
+          width: 1
+          height: Math.round(root.iconSize * 0.7)
+          x: 0
+          anchors.verticalCenter: icon.verticalCenter
+          color: root.bar ? root.bar.barForeground : Commons.Color.foreground
+          opacity: 0.25
+        }
+
+        Rectangle {
+          visible: root.hoverScale <= 1
           anchors.centerIn: icon
           width: root.iconSize + Style.space(6)
           height: width
@@ -328,7 +393,7 @@ BarWidget {
           id: icon
           anchors.centerIn: parent
           anchors.verticalCenterOffset: root.vertical ? 0 : -Style.space(1)
-          anchors.horizontalCenterOffset: root.vertical ? -Style.space(1) : 0
+          anchors.horizontalCenterOffset: root.vertical ? -Style.space(1) : slot.dragging ? drag.translation.x : 0
           width: root.iconSize
           height: root.iconSize
           fillMode: Image.PreserveAspectFit
@@ -338,9 +403,11 @@ BarWidget {
           sourceSize.width: Math.round(width * Screen.devicePixelRatio)
           sourceSize.height: Math.round(height * Screen.devicePixelRatio)
           source: root.iconFor(slot.key)
-          scale: slot.pressScale
+          transformOrigin: root.vertical ? Item.Center : Item.Bottom
+          scale: slot.dragging ? root.hoverScale : slot.pressScale * (slot.tooltipHovered ? root.hoverScale : 1)
+          Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
           // Pinned apps that aren't open sit back a little.
-          opacity: (slot.running || slot.launching ? 1 : 0.55) * slot.pulse
+          opacity: (slot.running || slot.launching || !root.dimIdle ? 1 : 0.55) * slot.pulse
           Behavior on opacity { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic } }
         }
 
@@ -354,7 +421,7 @@ BarWidget {
 
         // A dot under an open app, stretched into a bar for the focused one.
         Rectangle {
-          visible: slot.running
+          visible: slot.running && root.showIndicators
           readonly property int along: slot.focused ? Style.space(8) : Style.space(3)
           width: root.vertical ? Style.space(2) : along
           height: root.vertical ? along : Style.space(2)

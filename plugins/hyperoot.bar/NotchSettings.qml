@@ -1,0 +1,205 @@
+import QtQuick
+import QtQuick.Controls as Controls
+import Quickshell
+import Quickshell.Io
+import qs.Commons
+import qs.Commons as Commons
+
+// The control centre's Settings page: Omarchy's window toggles (gaps and
+// borders, transparency, animations), HypeShell's keys as chips with
+// Omarchy's full key list a click away, resetting the look, and the full
+// HypeShell Settings window. Toggles go through Omarchy's own commands.
+Item {
+  id: page
+
+  required property var notch
+  property bool shown: false
+
+  readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
+  readonly property string applyScript: configHome + "/omarchy/plugins/hyperoot.settings/bin/apply-theme.sh"
+  FileView { id: themeNameFile; path: Commons.Color.stateHome + "/omarchy/current/theme.name"; blockLoading: true; printErrors: false; watchChanges: true; onFileChanged: reload() }
+
+  // Which of Omarchy's Hyprland toggles are on.
+  property var flags: []
+  onShownChanged: if (shown) flagRead.running = true
+  Process {
+    id: flagRead
+    command: ["bash", "-c", "for f in window-no-gaps window-opaque no-animations; do omarchy-hyprland-toggle-enabled $f && echo $f; done; true"]
+    stdout: StdioCollector { onStreamFinished: page.flags = String(text).split("\n").filter(function(l) { return l !== "" }) }
+  }
+  function has(flag) { return flags.indexOf(flag) !== -1 }
+  // Each switch shows the look being on, so the flag is its opposite.
+  function flip(flag) {
+    var on = has(flag)
+    flags = on ? flags.filter(function(f) { return f !== flag }) : flags.concat([flag])
+    Quickshell.execDetached(flag === "no-animations"
+      ? ["omarchy-toggle-animations", on ? "on" : "off"]
+      : ["omarchy-hyprland-toggle", flag, on ? "off" : "on"])
+  }
+
+  readonly property var switches: [
+    { glyph: "󰕰", flag: "window-no-gaps", label: "Gaps" },
+    { glyph: "󰂵", flag: "window-opaque", label: "Transparency" },
+    { glyph: "󰕇", flag: "no-animations", label: "Animations" }
+  ]
+  readonly property var keys: [
+    { glyph: "󰀻", keys: "Super Space" },
+    { glyph: "󰍜", keys: "Super Alt Space" },
+    { glyph: "󰏘", keys: "Super Ctrl ↑ ↓" },
+    { glyph: "󰸉", keys: "Super Ctrl Alt ← →" },
+    { glyph: "󰒓", keys: "Super Ctrl /" }
+  ]
+
+  component Glyph: Text {
+    textFormat: Text.PlainText
+    color: page.notch.ink
+    font.family: page.notch.iconFont
+    font.pixelSize: page.notch.px(15)
+    verticalAlignment: Text.AlignVCenter
+  }
+  component Small: Text {
+    textFormat: Text.PlainText
+    color: page.notch.muted
+    font.family: page.notch.iconFont
+    font.pixelSize: page.notch.px(10)
+    verticalAlignment: Text.AlignVCenter
+  }
+  component Button: Rectangle {
+    id: button
+    property string glyph: ""
+    property string label: ""
+    signal clicked()
+    height: 34
+    radius: 8
+    color: buttonArea.containsMouse ? page.notch.hoverTile : page.notch.tile
+    Accessible.role: Accessible.Button
+    Accessible.name: label
+    Row {
+      anchors.centerIn: parent
+      spacing: 8
+      Glyph { text: button.glyph; height: 34 }
+      Small { text: button.label; height: 34; color: page.notch.ink }
+    }
+    MouseArea {
+      id: buttonArea
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onClicked: button.clicked()
+    }
+  }
+
+  Flickable {
+    anchors.fill: parent
+    contentWidth: width
+    contentHeight: column.implicitHeight
+    clip: true
+    boundsBehavior: Flickable.StopAtBounds
+    interactive: contentHeight > height
+    Controls.ScrollBar.vertical: Controls.ScrollBar { policy: Controls.ScrollBar.AsNeeded }
+
+    Column {
+      id: column
+      width: parent.width - 8
+      spacing: 8
+
+      // Window toggles: a row each, the switch on the right.
+      Rectangle {
+        width: parent.width
+        height: switchColumn.implicitHeight + 8
+        radius: 10
+        color: page.notch.tile
+        Column {
+          id: switchColumn
+          y: 4
+          width: parent.width
+          Repeater {
+            model: page.switches
+            Item {
+              id: row
+              required property var modelData
+              readonly property bool on: !page.has(modelData.flag)
+              width: switchColumn.width
+              height: 36
+              Accessible.role: Accessible.CheckBox
+              Accessible.name: modelData.label
+              Accessible.checked: on
+              Glyph { x: 12; height: parent.height; text: row.modelData.glyph; color: page.notch.muted }
+              Small { x: 40; height: parent.height; text: row.modelData.label; color: page.notch.ink; font.pixelSize: page.notch.px(11) }
+              Rectangle {
+                anchors.right: parent.right
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                width: 34; height: 18; radius: 9
+                color: row.on ? page.notch.accent : page.notch.track
+                Behavior on color { ColorAnimation { duration: Style.duration(140) } }
+                Rectangle {
+                  x: row.on ? parent.width - width - 2 : 2
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: 14; height: 14; radius: 7
+                  color: page.notch.fillColor
+                  Behavior on x { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
+                }
+              }
+              MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: page.flip(row.modelData.flag)
+              }
+            }
+          }
+        }
+      }
+
+      // HypeShell's keys.
+      Flow {
+        width: parent.width
+        spacing: 6
+        Repeater {
+          model: page.keys
+          Rectangle {
+            id: chip
+            required property var modelData
+            width: chipRow.implicitWidth + 16
+            height: 28
+            radius: 7
+            color: "transparent"
+            border.width: 1
+            border.color: page.notch.track
+            Row {
+              id: chipRow
+              anchors.centerIn: parent
+              spacing: 6
+              Glyph { text: chip.modelData.glyph; height: 28; font.pixelSize: page.notch.px(13); color: page.notch.muted }
+              Small { text: chip.modelData.keys; height: 28 }
+            }
+          }
+        }
+      }
+
+      Row {
+        width: parent.width
+        spacing: 6
+        readonly property real third: (width - 2 * spacing) / 3
+        Button {
+          width: parent.third
+          glyph: "󰌌"
+          label: "Keys"
+          onClicked: { page.notch.collapse(); Quickshell.execDetached(["omarchy-menu-keybindings"]) }
+        }
+        Button {
+          width: parent.third
+          glyph: "󰑓"
+          label: "Reset look"
+          onClicked: Quickshell.execDetached([page.applyScript, "--unset", "accent", "--unset", "palette", themeNameFile.text().trim()])
+        }
+        Button {
+          width: parent.third
+          glyph: "󰒓"
+          label: "More"
+          onClicked: page.notch.openSettings()
+        }
+      }
+    }
+  }
+}

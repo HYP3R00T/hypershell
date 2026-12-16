@@ -2,7 +2,7 @@
 
 Screen Frame is an Omarchy service plugin that draws a solid frame around the desktop: a ring on every edge the bar does not own, with rounded inner corners and concave corners where it meets the bar, so the bar and frame read as one piece around a rounded wallpaper window.
 
-## Behavior
+## What it does
 
 - It draws only while the active theme ships a `hypershell.toml` with an enabled `[frame]` section (the [Cinder](../../themes/cinder/) theme does). It reads the staged copy at `~/.local/state/omarchy/current/theme/hypershell.toml` and reads it again on every theme switch, so a stock theme turns the frame off without a restart.
 - For each screen, an invisible strip on each frame edge reserves `[frame] thickness` pixels, so Hyprland tiles windows inside the frame, and one click-through overlay (layer namespace `hyperoot-frame`) paints the ring. The overlay takes no input and no keyboard focus.
@@ -19,3 +19,17 @@ Omarchy refuses a symlinked plugin folder, so copy it, then enable it once:
 mise run install-plugins
 omarchy plugin enable hyperoot.frame
 ```
+
+## Settings
+
+`[frame]` in the theme's `hypershell.toml`:
+
+```toml
+[frame]
+enabled = true
+thickness = 8   # px on each edge the bar does not own
+```
+
+## Relies on
+
+The `service` plugin kind, the bar's `position` and `screenBarSizes`, Hyprland exclusive zones on the overlay layer, and the staged theme files. See [Omarchy dependencies](../../docs/omarchy-dependencies.md).

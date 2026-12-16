@@ -22,6 +22,14 @@ function insets(barPosition, barHidden, barSize, thickness) {
   return out
 }
 
+// The bottom edge widened to the notch bar's strip, unless the bar itself
+// sits there.
+function withStrip(insets, barPosition, stripThickness) {
+  if (!(stripThickness > 0) || String(barPosition) === "bottom") return insets
+  var out = { top: insets.top, right: insets.right, bottom: Math.max(insets.bottom, stripThickness), left: insets.left }
+  return out
+}
+
 // A Hyprland fullscreen window (mode 2 or 3, not a maximized one) that covers
 // this screen. Mirrors how Omarchy's bar decides it is under fullscreen.
 function fullscreenOn(toplevels, workspaceId, hasFullscreen, screen) {
@@ -40,5 +48,5 @@ function fullscreenOn(toplevels, workspaceId, hasFullscreen, screen) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { frameEdges: frameEdges, insets: insets, fullscreenOn: fullscreenOn }
+  module.exports = { frameEdges: frameEdges, insets: insets, withStrip: withStrip, fullscreenOn: fullscreenOn }
 }

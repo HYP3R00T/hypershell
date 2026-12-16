@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "hyperoot.bar",
+  "name": "Notch Bar",
+  "version": "1.0.0",
+  "author": "HyperShell",
+  "description": "A bar that is a notch hanging from the screen frame, hosting your bar widgets and their panels; a plain bar on themes without hypershell.toml",
+  "kinds": [
+    "bar"
+  ],
+  "entryPoints": {
+    "bar": "Bar.qml"
+  }
+}

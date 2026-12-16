@@ -27,7 +27,7 @@ Item {
     return xdg ? xdg : Quickshell.env("HOME") + "/.local/state"
   }
 
-  WatchedFile {
+  SteadyFile {
     id: configFile
     path: root.themePath + "/hypershell.toml"
   }
@@ -43,6 +43,12 @@ Item {
   readonly property var frameConfig: ThemeConfig.section(config, "frame")
   readonly property bool frameOn: ThemeConfig.enabled(frameConfig)
   readonly property int thickness: Math.round(ThemeConfig.number(frameConfig, "thickness", 8, 0, 64))
+  // The notch bar's bottom strip ([strip], with [notch] on): the frame's
+  // bottom edge becomes that thick, and its reserve leaves one window gap
+  // below the windows, as the notch does at the top.
+  readonly property int stripThickness: ThemeConfig.enabled(ThemeConfig.section(config, "notch"))
+    && ThemeConfig.enabled(ThemeConfig.section(config, "strip"))
+    ? Math.round(ThemeConfig.number(ThemeConfig.section(config, "strip"), "thickness", 42, 24, 96)) : 0
   readonly property real glassAlpha: ThemeConfig.number(ThemeConfig.section(config, "glass"), "alpha", 0.35, 0, 1)
 
   // Glass recording mode is on while this flag file exists (Phase 5).
@@ -90,7 +96,8 @@ Item {
       readonly property var screen: modelData
       readonly property int barSize: root.barState ? root.barState.barSizeFor(screen.name) : 0
       readonly property var edges: FrameModel.frameEdges(root.barPosition, root.barHidden)
-      readonly property var insets: FrameModel.insets(root.barPosition, root.barHidden, barSize, root.thickness)
+      readonly property var insets: FrameModel.withStrip(
+        FrameModel.insets(root.barPosition, root.barHidden, barSize, root.thickness), root.barPosition, root.stripThickness)
 
       readonly property var monitor: Hyprland.monitorFor(screen)
       readonly property bool underFullscreen: {
@@ -114,9 +121,11 @@ Item {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Normal
-        exclusiveZone: root.thickness
-        implicitWidth: root.thickness
-        implicitHeight: root.thickness
+        readonly property int size: edge === "bottom" && root.stripThickness > 0
+          ? Math.max(root.thickness, root.stripThickness - Style.gapsOut) : root.thickness
+        exclusiveZone: size
+        implicitWidth: size
+        implicitHeight: size
         anchors {
           top: edge !== "bottom"
           bottom: edge !== "top"

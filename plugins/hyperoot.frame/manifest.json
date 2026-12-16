@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "hyperoot.frame",
+  "name": "Screen Frame",
+  "version": "1.0.0",
+  "author": "HyperShell",
+  "description": "A solid frame with rounded inner corners around the desktop, for themes that ship hypershell.toml",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Frame.qml"
+  }
+}

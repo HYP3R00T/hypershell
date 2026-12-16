@@ -6,13 +6,19 @@ Run `mise run site` to open the [interactive website preview](website/).
 
 ## Plugins
 
+- [**Bar Dock**](plugins/hyperoot.dock/) - pinned and running apps from Omarchy's dock, shown in the bar.
+- [**Screen Frame**](plugins/hyperoot.frame/) - a solid frame with rounded inner corners around the desktop, for themes that opt in (Cinder).
+- [**Notch Island**](plugins/hyperoot.notch/) - a notch at the top of the frame that grows into an island with media, connections, volume, and notifications.
+
+Install or update every plugin in `plugins/` with `mise run install-plugins`. It copies each folder into `~/.config/omarchy/plugins/`, validates it, and restarts the shell; enable a new one once with `omarchy plugin enable <id>`.
+
 [**Dynamic Workspaces**](https://github.com/HYP3R00T/omarchy-dynamic-workspaces) and [**Workspace Scenes**](https://github.com/HYP3R00T/omarchy-workspace-scenes) are maintained in separate repositories.
 
 ## Themes
 
 Each theme lives in its own folder under `themes/`.
 
-- [**Cinder**](themes/cinder/) - a frame-style theme with warm near-black surfaces and an ember accent. Work in progress; see the [design](docs/designs/cinder-theme.md).
+- [**Cinder**](themes/cinder/) - a frame-style theme with warm near-black surfaces and an ember accent. Draws its frame and notch through the Screen Frame and Notch Island plugins; see the [design](docs/designs/cinder-theme.md).
 
 ## Install standalone wallpapers
 

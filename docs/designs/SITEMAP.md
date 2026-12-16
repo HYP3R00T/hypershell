@@ -6,8 +6,8 @@ See the [development guide](../development.md#designs-and-documentation) for des
 
 [Frame-style theme design](cinder-theme.md): design numbers, palette, glass-ready rules, phases, and the personal settings that override the theme.
 
-- **Review** Phase 0/1 numbers proposed; awaiting a visual pass.
-- **Implementation** Phase 1 (theme only) in `themes/cinder/`. Frame, notch, drawers and glass mode not built.
+- **Review** Phases 1 to 3 built; awaiting a visual pass.
+- **Implementation** Theme in `themes/cinder/`, frame in `plugins/hyperoot.frame/`, notch island in `plugins/hyperoot.notch/`. Drawers and glass mode not built.
 
 ## Layers, transparency, and blur
 

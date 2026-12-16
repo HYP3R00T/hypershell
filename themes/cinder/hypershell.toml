@@ -10,16 +10,19 @@
 version = 1
 
 [frame]
-# Phase 2 (hyperoot.frame). Read now by nothing; values fixed in the design.
+# Phase 2 (hyperoot.frame). Off for any theme without this file.
 enabled = true
 # Width of the frame strip on each edge that the bar does not own, in px.
 thickness = 8
 
 [notch]
-# Phase 3 (hyperoot.notch). Provisional sizes, tuned in that phase.
-enabled = false
+# Phase 3 (hyperoot.notch). The compact notch is `height` px tall from the
+# screen edge, frame included; keep it within frame thickness + gaps_out
+# (8 + 16) so it never covers a window. It grows to `expanded-width` on hover.
+enabled = true
 width = 200
-height = 32
+height = 24
+expanded-width = 480
 
 [glass]
 # Recording mode (Phase 5). One alpha for every hyperoot-* surface while glass

@@ -81,14 +81,47 @@ function pinnedIds(dockConfig, defaultsConfig) {
   return ids
 }
 
-// Only app windows on regular workspaces belong in the dock. Helpers without a
-// visible desktop entry, such as the agent window, and anything parked on a
-// special workspace, such as the scratchpad, stay out of it. A minimized window
-// always belongs, entry or not, since the dock is the only way back to it.
+// Every app window on a regular workspace belongs in the dock, with or without
+// a desktop entry that claims it: an app whose entry names the wrong window
+// class still shows, under its own icon and window title. Windows whose entry
+// is hidden (NoDisplay), Omarchy's own unclaimed helpers (org.omarchy.*, such
+// as the agent window), and anything parked on a special workspace, such as
+// the scratchpad, stay out. A minimized window always belongs, since the dock
+// is the only way back to it.
 function isDockWindow(window) {
   if (!window || !window.key) return false
   if (window.minimized === true) return true
-  return window.hasEntry === true && window.workspaceId >= 1
+  if (!(window.workspaceId >= 1) || window.hidden === true) return false
+  if (window.hasEntry === true) return true
+  return String(window.key).indexOf("org.omarchy.") !== 0
+}
+
+// An app whose desktop entry names the wrong StartupWMClass (or none) is found
+// by the program its window runs: the entry whose Exec names that program, or
+// another program in the same folder (an AppImage's AppRun beside its binary),
+// claims it. System bin folders hold unrelated programs, so there only the
+// program itself counts. Entries are { id, execString }.
+var SYSTEM_BIN_DIRS = ["/usr/bin", "/bin", "/usr/local/bin", "/usr/sbin", "/sbin", "/usr/lib"]
+
+function exeEntryId(exe, entries) {
+  var path = String(exe || "").replace(/ \(deleted\)$/, "")
+  if (path.indexOf("/") !== 0) return ""
+  var dir = path.slice(0, path.lastIndexOf("/"))
+  var base = path.slice(path.lastIndexOf("/") + 1)
+  var sameDir = SYSTEM_BIN_DIRS.indexOf(dir) === -1 && dir.split("/").length > 3
+  var list = entries || []
+  var byBase = ""
+  for (var i = 0; i < list.length; i++) {
+    var words = String(list[i].execString || "").split(/\s+/)
+    for (var w = 0; w < words.length; w++) {
+      var word = words[w].replace(/^["']|["']$/g, "")
+      if (word.indexOf("/") !== 0) continue
+      if (word === path) return list[i].id
+      if (sameDir && word.slice(0, word.lastIndexOf("/")) === dir) return list[i].id
+      if (!byBase && word.slice(word.lastIndexOf("/") + 1) === base) byBase = list[i].id
+    }
+  }
+  return byBase
 }
 
 // Minimizing moves a window to this special workspace, and the dock brings it
@@ -318,6 +351,7 @@ if (typeof module !== "undefined") {
     pinnedIds: pinnedIds,
     isDockWindow: isDockWindow,
     isMinimizedWorkspace: isMinimizedWorkspace,
+    exeEntryId: exeEntryId,
     claimingEntryId: claimingEntryId,
     webAppEntryId: webAppEntryId,
     iconCandidates: iconCandidates,

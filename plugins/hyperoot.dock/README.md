@@ -9,11 +9,12 @@ Bar Dock is an Omarchy bar widget that puts the dock inside the bar. It shows an
 - Right click opens a small menu: open or new window, keep in or remove from the dock, and quit.
 - A dot under an icon means the app is open; a wider bar marks the focused app. A pinned app that is not open has no dot (hosts may also dim it).
 - Open apps that aren't pinned follow the pinned ones, after a thin divider.
+- Every open app window shows, even one whose desktop entry names the wrong window class (Consoles' entry says `Consoles`, its window says `@craft-agent/electron`). Such a window is matched to the entry whose `Exec` runs its program, or a program in the same folder (an AppImage's `AppRun`), read from `/proc/<pid>/exe`. A window no entry claims at all still shows, under its own icon and its window title, without Open or Pin in its menu. Hidden (`NoDisplay`) entries and Omarchy's own unclaimed `org.omarchy.*` helpers stay out.
 - Drag a pinned icon sideways to move it; the new order is saved with `omarchy dock pinned <ids…>` when you let go. A press also counts as a click, so dragging an open app focuses it first.
 - A click anywhere else, or Esc, closes the right-click menu (Omarchy's popup card).
 - The apps button opens HypeShell's [Notch Launcher](../hyperoot.launcher/) on its full grid when that plugin is installed, the same launcher Super+Space opens; otherwise Omarchy's app grid (`omarchy-shell omarchy.dock apps`).
 
-The widget stores nothing of its own. Pins are read with `omarchy dock pinned` and changed with `omarchy dock pin` and `omarchy dock unpin`, so they stay in `dock.pinned` in `~/.config/omarchy/shell.json`. Apps are launched the way Omarchy's launcher does it (`uwsm-app -- gtk-launch`, or `omarchy-launch-tui` for terminal apps). Windows are grouped into apps by `DockModel.js`, copied unchanged from Omarchy 4.6.1 because third-party plugins cannot reach the dock service.
+The widget stores nothing of its own. Pins are read with `omarchy dock pinned` and changed with `omarchy dock pin` and `omarchy dock unpin`, so they stay in `dock.pinned` in `~/.config/omarchy/shell.json`. Apps are launched the way Omarchy's launcher does it (`uwsm-app -- gtk-launch`, or `omarchy-launch-tui` for terminal apps). Windows are grouped into apps by `DockModel.js`, copied from Omarchy 4.6.1 because third-party plugins cannot reach the dock service, with `isDockWindow` widened and `exeEntryId` added so no open window is left out.
 
 ## Install
 

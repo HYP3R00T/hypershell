@@ -108,33 +108,89 @@ BarWidget {
     return out
   }
 
-  function entryForAppId(appId) {
+  // Entries with an absolute program in Exec, for windows no class claims.
+  readonly property var exeEntries: {
+    var values = DesktopEntries.applications.values
+    var out = []
+    for (var i = 0; i < values.length; i++) {
+      if (/(^|\s)["']?\//.test(String(values[i].execString || "")))
+        out.push({ id: values[i].id, execString: values[i].execString })
+    }
+    return out
+  }
+
+  // The program each unclaimed window runs, by process id, read from
+  // /proc/<pid>/exe when such a window appears.
+  property var exeByPid: ({})
+  property var pendingPids: []
+  Process {
+    id: exeProc
+    stdout: StdioCollector {
+      onStreamFinished: {
+        var next = Object.assign({}, root.exeByPid)
+        var lines = text.split("\n")
+        for (var i = 0; i < lines.length; i++) {
+          var at = lines[i].indexOf(" ")
+          if (at > 0) next[lines[i].slice(0, at)] = lines[i].slice(at + 1)
+        }
+        for (var j = 0; j < root.pendingPids.length; j++)
+          if (next[root.pendingPids[j]] === undefined) next[root.pendingPids[j]] = ""
+        root.exeByPid = next
+      }
+    }
+  }
+  function lookUpExes(pids) {
+    var wanted = pids.filter(function(pid) { return /^[0-9]+$/.test(pid) && root.exeByPid[pid] === undefined })
+    if (wanted.length === 0 || exeProc.running) return
+    root.pendingPids = wanted
+    exeProc.command = ["sh", "-c", "for p; do printf '%s %s\\n' \"$p\" \"$(readlink \"/proc/$p/exe\")\"; done", "sh"].concat(wanted)
+    exeProc.running = true
+  }
+
+  function entryForAppId(appId, pid) {
     var entry = DesktopEntries.heuristicLookup(appId)
     if (entry) return entry
     var id = DockModel.claimingEntryId(appId, root.terminalEntries) || DockModel.webAppEntryId(appId, root.webAppEntries)
+      || DockModel.exeEntryId(root.exeByPid[pid], root.exeEntries)
     return id ? DesktopEntries.byId(id) : null
   }
+
+  // Window titles of apps no entry claims, for their name in the dock.
+  property var unclaimedTitles: ({})
 
   readonly property var items: {
     var pinned = root.installedPins
     var windows = []
     var toplevels = Hyprland.toplevels.values
+    var unknownPids = []
+    var titles = {}
     for (var i = 0; i < toplevels.length; i++) {
       var toplevel = toplevels[i].wayland
       if (!toplevel || !toplevel.appId) continue
       var workspace = toplevels[i].workspace
       var minimized = !!workspace && DockModel.isMinimizedWorkspace(workspace.name)
       if (toplevel.parent && !minimized) continue
-      var entry = root.entryForAppId(toplevel.appId)
+      var ipc = toplevels[i].lastIpcObject || {}
+      var pid = ipc.pid !== undefined ? String(ipc.pid) : ""
+      var entry = root.entryForAppId(toplevel.appId, pid)
+      if (!entry) {
+        if (pid) unknownPids.push(pid)
+        if (!titles[toplevel.appId]) titles[toplevel.appId] = String(toplevel.title || "")
+      }
       windows.push({
         key: entry ? DockModel.standInKey(entry.id, entry.categories, pinned) : toplevel.appId,
         hasEntry: !!entry && !entry.noDisplay,
+        hidden: !!entry && entry.noDisplay,
         workspaceId: workspace ? workspace.id : -1,
         minimized: minimized,
         address: toplevels[i].address,
         toplevel: toplevel
       })
     }
+    Qt.callLater(function() {
+      root.lookUpExes(unknownPids)
+      if (JSON.stringify(titles) !== JSON.stringify(root.unclaimedTitles)) root.unclaimedTitles = titles
+    })
     return DockModel.buildItems(pinned, windows)
   }
 
@@ -172,7 +228,8 @@ BarWidget {
 
   function nameFor(key) {
     var entry = root.entryFor(key)
-    return entry && entry.name ? entry.name : String(key || "")
+    if (entry && entry.name) return entry.name
+    return root.unclaimedTitles[key] || String(key || "")
   }
 
   function iconFor(key) {
@@ -469,12 +526,14 @@ BarWidget {
 
       PopupMenuRow {
         id: openRow
+        visible: !!root.entryFor(root.menuKey)
         text: root.menuRunning ? strings.t("newWindow") : strings.t("open")
         onTriggered: { var key = root.menuKey; root.close(); root.launch(key) }
       }
 
       PopupMenuRow {
         id: pinRow
+        visible: !!root.entryFor(root.menuKey)
         text: root.menuPinned ? strings.t("unpin") : strings.t("pin")
         onTriggered: { var key = root.menuKey; var pinned = root.menuPinned; root.close(); root.setPinned(key, !pinned) }
       }

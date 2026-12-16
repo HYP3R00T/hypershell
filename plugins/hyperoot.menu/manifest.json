@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "hyperoot.menu",
+  "name": "Bottom Menu",
+  "version": "1.0.0",
+  "author": "HyperShell",
+  "description": "Carbon v1's Omarchy menu: sections in a sidebar, growing up out of the notch bar's bottom strip",
+  "kinds": [
+    "menu"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "menu": "Menu.qml"
+  }
+}

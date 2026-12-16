@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "hyperoot.launcher",
+  "name": "Notch Launcher",
+  "version": "1.0.0",
+  "author": "HyperShell",
+  "description": "An app launcher that grows out of the notch bar's notch",
+  "kinds": [
+    "menu"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "menu": "Launcher.qml"
+  }
+}

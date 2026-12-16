@@ -87,6 +87,6 @@ Cinder ships no wallpaper yet. Omarchy generates one from the palette when `back
 
 - `hyprctl configerrors` is empty after `omarchy theme set cinder`.
 - `hyprctl getoption decoration:rounding` reports 12 and `general:gaps_out` reports 16 on every side (after the `looknfeel.lua` change).
-- Bar, popups, tooltip, notifications, launcher, menu, polkit, lock and image picker each match the palette. Use the [surface inventory](omarchy-surface-inventory.md) checklist.
+- Bar, popups, tooltip, notifications, launcher, menu, polkit, lock and image picker each match the palette. Check every built-in surface.
 - Switch to a stock theme and back: colours follow, and nothing HypeShell-specific remains on the stock theme.
 - Touch `~/.local/state/hypershell/glass`, run `hyprctl reload`, and check `hyprctl layers -j` shows no errors; remove the flag again.

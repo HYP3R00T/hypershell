@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "hyperoot.dock",
+  "name": "Bar Dock",
+  "version": "1.0.0",
+  "author": "HyperShell",
+  "description": "Pinned and running apps from Omarchy's dock, shown in the bar",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarDock.qml"
+  },
+  "barWidget": {
+    "displayName": "Bar Dock",
+    "description": "Pinned and running apps from Omarchy's dock, shown in the bar",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "center"
+  }
+}

@@ -15,6 +15,7 @@ import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
 import "NotchModel.js" as NotchModel
+import "GlassBridge.js" as GlassBridge
 import "ThemeConfig.js" as ThemeConfig
 
 // The bar as a notch, after Carbon v1's top panel. One window per screen
@@ -65,13 +66,16 @@ PanelWindow {
     : islandTopRow + (islandHasMedia ? islandMediaRow : 0) + islandQuickRow
   property real islandHeight: islandTarget
   Behavior on islandHeight { NumberAnimation { duration: Style.duration(200); easing.type: Easing.OutCubic } }
-  readonly property int controlsTop: 8
-  readonly property int controlsBottom: 12
-  readonly property int sideInset: 15
+  // One spacing for the control centre: notch edge to rail, rail to page,
+  // page to the right edge, header to body and body to the bottom.
+  readonly property int pad: 10
+  readonly property int controlsTop: pad
+  readonly property int controlsBottom: pad
+  readonly property int sideInset: pad
   readonly property int togglesHeight: 0
   readonly property int togglesGap: 0
   readonly property int railWidth: 50
-  readonly property int railGap: 8
+  readonly property int railGap: pad
   readonly property int tabHeight: 32
   readonly property int tabSpacing: 3
   readonly property int headerInset: 18
@@ -315,6 +319,7 @@ PanelWindow {
   // The clipboard corner: a pill in the frame's top-left corner, the history
   // only after a click.
   Loader {
+    id: clipboardLoader
     active: window.bar.clipboardOn
     sourceComponent: ClipboardCorner {
       bar: window.bar
@@ -325,6 +330,7 @@ PanelWindow {
 
   // v1's bottom bar, sharing this screen's host.
   StripWindow {
+    id: stripWindow
     bar: window.bar
     host: screenHost
     screen: window.screen
@@ -433,7 +439,7 @@ PanelWindow {
   // and content taller than that scrolls inside it (see fitPanel).
   readonly property real expandedTarget: Math.max(hoverWidth, controlWidth)
   readonly property real expandedWidth: expandedTarget
-  readonly property real cardRightGap: Math.max(4, sideInset - Style.spacing.popupPadding)
+  readonly property real cardRightGap: pad
   readonly property real cardWidth: expandedTarget - sideInset - railWidth - railGap - cardRightGap
 
   readonly property real notchWidth: Math.round(compactWidth
@@ -478,6 +484,25 @@ PanelWindow {
     // and top, the strip's height from the bottom, rounded like windows.
     readonly property real hb: height - (window.bar.stripThickness > 0 ? window.bar.stripThickness : t)
     readonly property real hr: Math.max(0, Math.min(Style.cornerRadius, (width - 2 * t) / 2, (hb - t) / 2))
+    // The glass ring as SVG path data: the screen, the hole the other way
+    // round (counter-clockwise arcs are sweep 0), then each open drawer.
+    readonly property string ringPath: {
+      if (!ring) return ""
+      var w = width, h = height, T = t, R = hr, B = hb
+      function a(rad, sweep, x, y) { return " A" + rad + " " + rad + " 0 0 " + sweep + " " + x + " " + y }
+      function L(x, y) { return " L" + x + " " + y }
+      var out = "M0 0" + L(w, 0) + L(w, h) + L(0, h) + " Z"
+      out += " M" + (T + R) + " " + T + a(R, 0, T, T + R) + L(T, B - R) + a(R, 0, T + R, B)
+        + L(w - T - R, B) + a(R, 0, w - T, B - R) + L(w - T, T + R) + a(R, 0, w - T - R, T)
+        + L(r + s, T) + a(s, 0, r, T + s) + L(r, b - rad) + a(rad, 1, r - rad, b)
+        + L(l + rad, b) + a(rad, 1, l, b - rad) + L(l, T + s) + a(s, 0, l - s, T) + " Z"
+      var corner = cornerLoader.item ? cornerLoader.item.glassPath : ""
+      var clip = clipboardLoader.item ? clipboardLoader.item.glassPath : ""
+      var cal = stripWindow.calendarPath
+      var extra = ""
+      for (var k in glassSink.paths) if (glassSink.paths[k]) extra += " " + glassSink.paths[k]
+      return out + (corner ? " " + corner : "") + (clip ? " " + clip : "") + (cal ? " " + cal : "") + extra
+    }
 
     ShapePath {
       fillColor: paint.ring ? "transparent" : window.bar.surface(window.fillColor)
@@ -496,33 +521,41 @@ PanelWindow {
       PathLine { x: 0; y: paint.t }
       PathLine { x: 0; y: 0 }
     }
-    // Glass: the screen less the hole, the notch hanging into the hole.
+    // Glass: the screen less the hole, the notch hanging into the hole, and
+    // the open drawers (notification corner, clipboard, calendar), which draw
+    // no background of their own then. One path filled with the non-zero
+    // rule is their union, so where they overlap the ring nothing is painted
+    // twice, and one surface means one blur.
+  }
+  // Outlines other plugins hand to the ring through GlassBridge (the menu).
+  QtObject {
+    id: glassSink
+    property var paths: ({})
+    readonly property string screenName: window.screen ? window.screen.name : ""
+    readonly property bool ringOn: paint.ring
+    function setPath(key, path) {
+      if ((paths[key] || "") === path) return
+      var next = Object.assign({}, paths); next[key] = path; paths = next
+    }
+    Component.onCompleted: GlassBridge.register(glassSink)
+    Component.onDestruction: GlassBridge.unregister(glassSink)
+  }
+
+  // The glass ring is drawn by the geometry renderer, which fills the union
+  // of overlapping subpaths with the non-zero rule as one area (the curve
+  // renderer left the drawers out), multisampled for smooth corners.
+  Shape {
+    id: glassPaint
+    anchors.fill: parent
+    visible: paint.ring
+    preferredRendererType: Shape.GeometryRenderer
+    layer.enabled: visible
+    layer.samples: 4
     ShapePath {
-      fillColor: paint.ring ? window.bar.surface(window.fillColor) : "transparent"
-      fillRule: ShapePath.OddEvenFill
+      fillColor: window.bar.surface(window.fillColor)
+      fillRule: ShapePath.WindingFill
       strokeWidth: -1
-      startX: 0; startY: 0
-      PathLine { x: paint.width; y: 0 }
-      PathLine { x: paint.width; y: paint.height }
-      PathLine { x: 0; y: paint.height }
-      PathLine { x: 0; y: 0 }
-      PathMove { x: paint.t + paint.hr; y: paint.t }
-      PathLine { x: paint.l - paint.s; y: paint.t }
-      PathArc { x: paint.l; y: paint.t + paint.s; radiusX: paint.s; radiusY: paint.s }
-      PathLine { x: paint.l; y: paint.b - paint.rad }
-      PathArc { x: paint.l + paint.rad; y: paint.b; radiusX: paint.rad; radiusY: paint.rad; direction: PathArc.Counterclockwise }
-      PathLine { x: paint.r - paint.rad; y: paint.b }
-      PathArc { x: paint.r; y: paint.b - paint.rad; radiusX: paint.rad; radiusY: paint.rad; direction: PathArc.Counterclockwise }
-      PathLine { x: paint.r; y: paint.t + paint.s }
-      PathArc { x: paint.r + paint.s; y: paint.t; radiusX: paint.s; radiusY: paint.s }
-      PathLine { x: paint.width - paint.t - paint.hr; y: paint.t }
-      PathArc { x: paint.width - paint.t; y: paint.t + paint.hr; radiusX: paint.hr; radiusY: paint.hr }
-      PathLine { x: paint.width - paint.t; y: paint.hb - paint.hr }
-      PathArc { x: paint.width - paint.t - paint.hr; y: paint.hb; radiusX: paint.hr; radiusY: paint.hr }
-      PathLine { x: paint.t + paint.hr; y: paint.hb }
-      PathArc { x: paint.t; y: paint.hb - paint.hr; radiusX: paint.hr; radiusY: paint.hr }
-      PathLine { x: paint.t; y: paint.t + paint.hr }
-      PathArc { x: paint.t + paint.hr; y: paint.t; radiusX: paint.hr; radiusY: paint.hr }
+      PathSvg { path: paint.ringPath }
     }
   }
 

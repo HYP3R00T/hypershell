@@ -34,6 +34,19 @@ Item {
   readonly property real shownHeight: Math.round(animatedHeight * progress)
   readonly property real cardTop: cardBase - shownHeight
 
+  // The card's outline as SVG path data, reaching a little into the strip,
+  // for a glass ring that paints it (see Menu.qml).
+  readonly property string outline: {
+    if (progress <= 0) return ""
+    var r = Math.min(radius, shownHeight / 2, animatedWidth / 2)
+    var s = Math.min(shoulder, shownHeight)
+    var x0 = cardLeft, x1 = cardLeft + animatedWidth, b = cardBase, t = cardTop
+    function a(rad, sweep, x, y) { return " A" + rad + " " + rad + " 0 0 " + sweep + " " + x + " " + y }
+    return "M" + (x0 - s) + " " + (b + 4) + " L" + (x0 - s) + " " + b + a(s, 0, x0, b - s)
+      + " L" + x0 + " " + (t + r) + a(r, 1, x0 + r, t) + " L" + (x1 - r) + " " + t + a(r, 1, x1, t + r)
+      + " L" + x1 + " " + (b - s) + a(s, 0, x1 + s, b) + " L" + (x1 + s) + " " + (b + 4) + " Z"
+  }
+
   default property alias content: inner.data
   readonly property Item contentItem: inner
 

@@ -20,6 +20,7 @@ Item {
   readonly property color ink: Commons.Color.bar.text
   // The same surfaces as the notch and the corners: the frame's fill, darker
   // tiles, and the palette's lighter background as the hover.
+  readonly property string glassPath: calendar.glassPath
   readonly property color fill: Commons.Color.bar.background
   readonly property color tile: bar.themeColor("dark_background", Qt.lighter(fill, 1.4))
   readonly property color hoverTile: bar.themeColor("background", Qt.lighter(fill, 1.8))
@@ -115,6 +116,19 @@ Item {
 
     readonly property int firstDay: Qt.locale().firstDayOfWeek % 7
 
+    // In glass mode the notch window paints this outline with the frame
+    // ring as one surface; see NotchWindow.
+    readonly property string glassPath: {
+      if (!visible || cardHeight < 0.5) return ""
+      var l = cardLeft, t = cardTop, b = stripTop, e = edgeLeft, w = width
+      var s = Math.min(shoulder, cardHeight / 2)
+      var r = Math.min(cardRadius, Math.max(0, cardHeight - s))
+      return "M" + (l - s) + " " + b + " A" + s + " " + s + " 0 0 0 " + l + " " + (b - s)
+        + " L" + l + " " + (t + r) + " A" + r + " " + r + " 0 0 1 " + (l + r) + " " + t
+        + " L" + (e - s) + " " + t + " A" + s + " " + s + " 0 0 0 " + e + " " + (t - s)
+        + " L" + w + " " + (t - s) + " L" + w + " " + b + " Z"
+    }
+
     readonly property var cells: {
       var first = new Date(month.getFullYear(), month.getMonth(), 1)
       var offset = (first.getDay() - firstDay + 7) % 7
@@ -144,7 +158,7 @@ Item {
       readonly property real s: Math.min(calendar.shoulder, calendar.cardHeight / 2)
       readonly property real r: Math.min(calendar.cardRadius, Math.max(0, calendar.cardHeight - s))
       ShapePath {
-        fillColor: date.bar.surface(date.fill)
+        fillColor: date.bar.glassRing ? "transparent" : date.bar.surface(date.fill)
         strokeWidth: -1
         startX: silhouette.l - silhouette.s; startY: silhouette.b
         PathArc { x: silhouette.l; y: silhouette.b - silhouette.s; radiusX: silhouette.s; radiusY: silhouette.s; direction: PathArc.Counterclockwise }

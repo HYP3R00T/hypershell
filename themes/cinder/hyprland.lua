@@ -65,7 +65,10 @@ if glass_flag then
   glass_flag:close()
   if glass:match("^on") then
     hl.layer_rule({
-      match = { namespace = "^hyperoot-.+$" },
+      -- Not the strip, the corners, the calendar or the menu: in glass mode the notch
+      -- paints their backgrounds as part of its own ring, and a second blur
+      -- behind their content would show as its own patch.
+      match = { namespace = "^hyperoot-(frame|notch|bar|launcher|settings)$" },
       blur = true,
       ignore_alpha = 0.05,
     })

@@ -61,7 +61,7 @@ PanelWindow {
   color: "transparent"
   surfaceFormat.opaque: false
   WlrLayershell.namespace: "hyperoot-clipboard-corner"
-  WlrLayershell.layer: WlrLayer.Top
+  WlrLayershell.layer: WlrLayer.Overlay
   // OnDemand whenever anything shows, not only once pinned: a click on a
   // layer without keyboard interactivity makes Hyprland refocus the window
   // under the pointer, which in the scrolling layout scrolls to it.
@@ -87,6 +87,21 @@ PanelWindow {
   Behavior on dW { NumberAnimation { duration: Style.duration(200); easing.type: Easing.OutCubic } }
   Behavior on dH { NumberAnimation { duration: Style.duration(200); easing.type: Easing.OutCubic } }
   readonly property bool shown: dW > 0.5 && dH > 0.5
+  // In glass mode the notch window paints this outline with the frame ring
+  // as one surface; see NotchWindow.
+  readonly property string glassPath: {
+    if (hidden || !shown) return ""
+    var t = thickness, w = dW, h = dH
+    var s = Math.min(shoulder, w / 2, h / 2)
+    var r = Math.min(radius, w / 2, h / 2)
+    return "M0 0 L" + (t + w + s) + " 0 L" + (t + w + s) + " " + t
+      + " A" + s + " " + s + " 0 0 0 " + (t + w) + " " + (t + s)
+      + " L" + (t + w) + " " + (t + h - r)
+      + " A" + r + " " + r + " 0 0 1 " + (t + w - r) + " " + (t + h)
+      + " L" + (t + s) + " " + (t + h)
+      + " A" + s + " " + s + " 0 0 0 " + t + " " + (t + h + s)
+      + " L0 " + (t + h + s) + " Z"
+  }
 
   mask: Region {
     Region { x: 0; y: 0; width: corner.hotSize; height: corner.hotSize }
@@ -116,7 +131,7 @@ PanelWindow {
     readonly property real s: Math.min(corner.shoulder, w / 2, h / 2)
     readonly property real r: Math.min(corner.radius, w / 2, h / 2)
     ShapePath {
-      fillColor: corner.bar.surface(corner.fill)
+      fillColor: corner.bar.glassRing ? "transparent" : corner.bar.surface(corner.fill)
       strokeWidth: -1
       startX: 0; startY: 0
       PathLine { x: shape.t + shape.w + shape.s; y: 0 }

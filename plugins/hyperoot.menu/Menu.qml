@@ -235,6 +235,26 @@ Item {
     return m ? Math.max(0, Math.min(1, Number(m[1]))) : 0.7
   }
   readonly property color surfaceFill: glassOn ? Qt.rgba(fill.r, fill.g, fill.b, glassAlpha) : fill
+
+  // In glass mode the card hands its outline to the bar's glass ring
+  // (hyperoot.bar's GlassBridge), which paints it with the strip as one
+  // surface; the card then draws only its content. Without the bar, or with
+  // glass off, the card paints itself as before.
+  // The shell loads the bar's files under the qs: scheme, and the shared
+  // JavaScript behind the bridge is one instance per URL, so the bridge is
+  // loaded by that scheme too.
+  Loader {
+    id: glassBridge
+    source: String(Qt.resolvedUrl("../hyperoot.bar/GlassBridge.qml")).replace(/^file:/, "qs:")
+  }
+  property bool ringTaken: false
+  readonly property string cardOutline: glassOn && card.visible ? card.outline : ""
+  onCardOutlineChanged: publishOutline()
+  onGlassOnChanged: publishOutline()
+  function publishOutline() {
+    var b = glassBridge.item
+    ringTaken = b ? b.publish("menu", window.screen ? window.screen.name : "", cardOutline) && cardOutline !== "" : false
+  }
   readonly property color ink: Commons.Color.menu.text
   function tint(alpha) { return Qt.rgba(ink.r, ink.g, ink.b, alpha) }
   readonly property color selectedFill: tint(0.10)
@@ -258,7 +278,7 @@ Item {
     BottomCard {
       id: card
       shown: root.opened
-      fill: root.surfaceFill
+      fill: root.ringTaken ? "transparent" : root.surfaceFill
       baseInset: root.stripThickness
       cardWidth: root.cardWidth
       cardHeight: root.cardHeight

@@ -27,6 +27,8 @@ PanelWindow {
   // In glass mode the notch window paints this band with the rest of the
   // ring, so the strip and the frame are one surface with one blur.
   color: bar.glassRing ? "transparent" : bar.surface(fillColor)
+  // The open calendar's outline, for the notch window's glass ring.
+  readonly property string calendarPath: stripDate.glassPath
   WlrLayershell.namespace: "hyperoot-strip"
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -83,6 +85,7 @@ PanelWindow {
       ids: strip.bar.stripRightIds
     }
     StripDate {
+      id: stripDate
       anchors.verticalCenter: parent.verticalCenter
       bar: strip.bar
       screen: strip.screen

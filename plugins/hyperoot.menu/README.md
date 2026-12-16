@@ -20,6 +20,7 @@ Bottom Menu is Carbon v1's Omarchy menu rebuilt as an Omarchy plugin (kind `menu
   - Apps opens Notch Launcher's full grid.
 - **Other themes.** On a theme with no `[notch]` and `[strip]` in `hypershell.toml`, it opens Omarchy's own menu instead.
 - **Layer.** Its layer namespace is `hyperoot-menu`.
+- **Glass.** In glass mode the card hands its outline to the Notch Bar's glass ring through `../hyperoot.bar/GlassBridge.qml` and draws only its content, so it and the strip are one blurred surface. Without the Notch Bar it paints its own card.
 
 Labels are in English. Omarchy's menu translations are part of the shell and are not read here.
 

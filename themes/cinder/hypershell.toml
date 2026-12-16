@@ -1,0 +1,27 @@
+# HypeShell opt-in for the Cinder theme. Plain data: hyperoot.* plugins read the
+# staged copy at ~/.local/state/omarchy/current/theme/hypershell.toml and draw
+# nothing when the active theme has no such file, so switching to another theme
+# turns the frame off without touching shell.json.
+#
+# This is the only HypeShell settings file for the theme. Colours are not
+# repeated here: plugins read Commons.Color (the bar background is the frame
+# colour) and Style.cornerRadius (from hyprland.lua rounding).
+
+version = 1
+
+[frame]
+# Phase 2 (hyperoot.frame). Read now by nothing; values fixed in the design.
+enabled = true
+# Width of the frame strip on each edge that the bar does not own, in px.
+thickness = 8
+
+[notch]
+# Phase 3 (hyperoot.notch). Provisional sizes, tuned in that phase.
+enabled = false
+width = 200
+height = 32
+
+[glass]
+# Recording mode (Phase 5). One alpha for every hyperoot-* surface while glass
+# is on; 0.35 matches the cap Omarchy's glassy bar uses, so frame and bar match.
+alpha = 0.35

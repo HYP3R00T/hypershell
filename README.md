@@ -10,7 +10,9 @@ Run `mise run site` to open the [interactive website preview](website/).
 
 ## Themes
 
-No themes are published yet. Each theme will live in its own folder under `themes/`.
+Each theme lives in its own folder under `themes/`.
+
+- [**Cinder**](themes/cinder/) - a frame-style theme with warm near-black surfaces and an ember accent. Work in progress; see the [design](docs/designs/cinder-theme.md).
 
 ## Install standalone wallpapers
 

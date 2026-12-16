@@ -1,0 +1,39 @@
+mode = "dark"
+
+# Cinder: warm near-black surfaces with an ember accent.
+# darker_background is the frame colour; the bar and the frame share it.
+accent = "#e0875a"
+selection = "#2e2a27"
+selection_foreground = "#f2efeb"
+muted = "#8d8781"
+
+background = "#141312"
+dark_background = "#0e0d0c"
+darker_background = "#080707"
+lighter_background = "#1f1d1b"
+
+foreground = "#e6e2dd"
+dark_foreground = "#7d7873"
+light_foreground = "#aea8a2"
+bright_foreground = "#f4f1ed"
+
+# Semantic and syntax colours.
+red = "#d9776f"
+yellow = "#dcb47a"
+orange = "#e0875a"
+green = "#9fb58c"
+cyan = "#8cb3ad"
+blue = "#8fa8c4"
+magenta = "#b89ab8"
+brown = "#a98470"
+
+bright_red = "#eb9890"
+bright_yellow = "#ecc996"
+bright_green = "#b7cba5"
+bright_cyan = "#a6cbc5"
+bright_blue = "#aac0d9"
+bright_magenta = "#cfb3cf"
+
+# Window borders stay quiet so the frame, not the border, carries the look.
+hyprland_active_border = "#5a524c"
+hyprland_inactive_border = "#24211f"

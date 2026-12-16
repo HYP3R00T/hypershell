@@ -1,0 +1,141 @@
+# Cinder shell surfaces. Hand-written so every token is deliberate; this file
+# replaces Omarchy's generated shell.toml for the theme.
+#
+# Glass-ready rules (see docs/designs/cinder-theme.md):
+# - The bar is one edge of the frame, so it uses the frame colour, opaque.
+# - Hover, focus and selected states are washes of the text colour, never
+#   opaque greys, so they stay correct when a surface turns see-through.
+
+[bar]
+# Frame colour (colors.toml darker_background). Must match hypershell.toml.
+background       = "#080707"
+background-alpha = 1.0
+text             = "#e6e2dd"
+active           = "#e0875a"
+# 36 px at base-size 12, the height the frame is designed around.
+scale-with-font  = true
+size-horizontal  = 36
+size-vertical    = 36
+
+[hyprland]
+active-border            = "#5a524c"
+active-border-foreground = "#aea8a2"
+
+[controls]
+normal-color        = "#e6e2dd"
+normal-fill-alpha   = 0.03
+normal-border       = "#e6e2dd"
+normal-border-width = 1
+normal-border-alpha = 0.12
+
+hover-cursor-color        = "#e6e2dd"
+hover-cursor-fill-alpha   = 0.07
+hover-cursor-border       = "#e6e2dd"
+hover-cursor-border-width = 1
+hover-cursor-border-alpha = 0.20
+
+focus-color        = "#f4f1ed"
+focus-fill-alpha   = 0.08
+focus-border       = "#e0875a"
+focus-border-width = 1
+focus-border-alpha = 0.70
+
+selected-color        = "#f4f1ed"
+selected-fill-alpha   = 0.12
+selected-border       = "#e6e2dd"
+selected-border-width = 0
+selected-border-alpha = 1.0
+
+pressed-fill-alpha   = 0.18
+selection-fill-alpha = 0.30
+
+[spacing]
+scale = 1.0
+scale-with-font = true
+
+[font]
+base-size = 12
+
+[popups]
+background       = "#141312"
+background-alpha = 1.0
+text             = "#e6e2dd"
+border           = "#2c2926"
+border-alpha     = 1.0
+border-width     = 1
+
+[tooltip]
+background       = "#1f1d1b"
+background-alpha = 0.97
+text             = "#e6e2dd"
+border           = "#2c2926"
+border-alpha     = 1.0
+
+[notifications]
+background       = "#141312"
+background-alpha = 1.0
+text             = "#e6e2dd"
+border           = "#2c2926"
+border-alpha     = 1.0
+border-width     = 1
+countdown        = "#e0875a"
+
+[launcher]
+background                = "#0e0d0c"
+background-alpha          = 1.0
+text                      = "#e6e2dd"
+border                    = "#2c2926"
+border-alpha              = 1.0
+scrim                     = "#080707"
+scrim-alpha               = 0.35
+selected-background       = "#e6e2dd"
+selected-background-alpha = 0.08
+selected-text             = "#e0875a"
+selected-border           = "#e6e2dd"
+selected-border-alpha     = 0.0
+
+[menu]
+background                = "#0e0d0c"
+background-alpha          = 1.0
+text                      = "#e6e2dd"
+border                    = "#2c2926"
+border-alpha              = 1.0
+scrim                     = "#080707"
+scrim-alpha               = 0.35
+selected-background       = "#e6e2dd"
+selected-background-alpha = 0.08
+selected-text             = "#e0875a"
+selected-border           = "#e6e2dd"
+selected-border-alpha     = 0.0
+
+[polkit]
+background       = "#141312"
+background-alpha = 1.0
+text             = "#e6e2dd"
+text-error       = "#d9776f"
+border           = "#2c2926"
+border-error     = "#d9776f"
+border-alpha     = 1.0
+scrim            = "#080707"
+scrim-alpha      = 0.6
+accent           = "#e0875a"
+
+[lock]
+background       = "#0e0d0c"
+background-alpha = 0.9
+text             = "#e6e2dd"
+placeholder      = "#7d7873"
+text-error       = "#d9776f"
+border           = "#2c2926"
+border-active    = "#e0875a"
+border-error     = "#d9776f"
+border-alpha     = 1.0
+selection        = "#e0875a"
+selection-alpha  = 0.40
+
+[image-picker]
+text                    = "#e6e2dd"
+selected-border         = "#e0875a"
+selected-border-alpha   = 1.0
+unselected-border       = "#e6e2dd"
+unselected-border-alpha = 0.25

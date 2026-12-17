@@ -188,7 +188,7 @@ PanelWindow {
     onPopoutOpened: function(owner) { window.opening = false }
     onActivePopoutChanged: if (!activePopout) closeCheck.restart()
   }
-  Component.onCompleted: bar.addHost(screenHost)
+  Component.onCompleted: { bar.addHost(screenHost); refreshMarks() }
   Component.onDestruction: bar.removeHost(screenHost)
 
   // The rail panel on show, or the one to show next.
@@ -359,13 +359,72 @@ PanelWindow {
   readonly property real chargeLevel: Math.max(0, Math.min(1, battery ? battery.percentage : 0))
 
   readonly property var monitor: Hyprland.monitorFor(screen)
-  readonly property var workspaces: {
+  // Workspace marks, one per workspace in the order workspace navigation
+  // walks them. With Dynamic Workspaces (hyperoot.workspaces) loaded in
+  // Hyprland, that is its own logical order (occupied workspaces in the order
+  // they were first used, then the one empty workspace Super+Down leads to),
+  // read the way its bar widget reads it: o.dynamic_workspace_model() through
+  // hyprctl repl. Without it, the monitor's workspaces in ID order.
+  readonly property int activeWorkspaceId: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : -1
+  readonly property var idMarks: {
     var name = monitor ? monitor.name : ""
-    var activeId = monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : -1
+    var activeId = activeWorkspaceId
     return Hyprland.workspaces.values
       .filter(function(w) { return w.monitor && w.monitor.name === name && w.id > 0 })
       .sort(function(a, b) { return a.id - b.id })
-      .map(function(w) { return { id: w.id, active: w.id === activeId, occupied: w.toplevels.values.length > 0 } })
+      .map(function(w) { return { key: String(w.id), active: w.id === activeId, occupied: w.toplevels.values.length > 0 } })
+  }
+  property var dynamicMarks: null
+  readonly property var workspaceMarks: dynamicMarks || idMarks || []
+  readonly property int markCount: workspaceMarks ? workspaceMarks.length : 0
+
+  Timer {
+    id: marksTimer
+    interval: 20
+    onTriggered: {
+      if (!marksQuery.running && window.monitor) {
+        marksQuery.monitorName = window.monitor.name
+        marksQuery.running = true
+      }
+    }
+  }
+  Process {
+    id: marksQuery
+    property string monitorName: ""
+    command: ["hyprctl", "repl", "return o.dynamic_workspace_model(" + JSON.stringify(monitorName) + ")"]
+    stdout: StdioCollector { id: marksOutput }
+    onExited: function(exitCode) {
+      var next = null
+      if (exitCode === 0) {
+        try {
+          var rows = JSON.parse(marksOutput.text)
+          if (Array.isArray(rows) && rows.length > 0) next = rows.map(function(row) {
+            return { key: String(row.key), active: row.active === true, occupied: row.occupied === true }
+          })
+        } catch (error) { next = null }
+      }
+      if (JSON.stringify(next) !== JSON.stringify(window.dynamicMarks)) window.dynamicMarks = next
+      if (marksQuery.again) { marksQuery.again = false; marksTimer.restart() }
+    }
+    property bool again: false
+  }
+  function refreshMarks() {
+    if (marksQuery.running) marksQuery.again = true
+    else marksTimer.restart()
+  }
+  Connections {
+    target: Hyprland
+    function onRawEvent(event) {
+      var name = event ? String(event.name) : ""
+      if (/^(workspacev2|createworkspacev2|destroyworkspacev2|moveworkspacev2|changeworkspaceid|renameworkspace|openwindow|closewindow|movewindowv2|focusedmon|configreloaded)$/.test(name))
+        window.refreshMarks()
+    }
+  }
+  function focusMark(key) {
+    var expression = window.dynamicMarks
+      ? "o.focus_dynamic_workspace(" + JSON.stringify(window.monitor ? window.monitor.name : "") + ", " + JSON.stringify(key) + ")"
+      : "hl.dsp.focus({ workspace = " + JSON.stringify(key) + " })"
+    Quickshell.execDetached(["hyprctl", "dispatch", expression])
   }
   readonly property string activeWorkspace: monitor && monitor.activeWorkspace ? String(monitor.activeWorkspace.id) : ""
 
@@ -429,7 +488,7 @@ PanelWindow {
   mask: Region { item: body }
 
   // ------------------------------------------------------------ geometry
-  readonly property real workspaceExtra: Math.max(0, workspaces.length - reservedMarks) * 2 * markPitch
+  readonly property real workspaceExtra: Math.max(0, markCount - reservedMarks) * 2 * markPitch
   readonly property real rightExtra: Math.max(0, rightStatus.width - 44) * 2
   readonly property real compactWidth: baseWidth + workspaceExtra + rightExtra
   readonly property real hoverWidth: Math.max(compactWidth + 90, islandWidth)
@@ -761,8 +820,12 @@ PanelWindow {
       }
     }
 
-    // Workspace pills: the active one a wider pill in the accent, the rest
-    // dots, brighter where windows are open. A click goes to that workspace.
+    // Workspace pills, one per workspace in navigation order (see workspaceMarks):
+    // the active one a wider pill in the accent that its neighbours slide
+    // aside for, the rest dots, brighter where windows are open. The
+    // Repeater's model is a count, so a switch only changes properties and
+    // never rebuilds the row; a new pill grows in from nothing. A click goes
+    // to that workspace.
     Row {
       id: marks
       anchors.left: parent.left
@@ -771,17 +834,20 @@ PanelWindow {
       height: window.pillSize
       spacing: window.pillGap
       Repeater {
-        model: window.workspaces
+        model: window.markCount
         Rectangle {
           id: pill
-          required property var modelData
+          required property int index
+          readonly property var mark: window.workspaceMarks[index] || ({ key: "", active: false, occupied: false })
+          property bool born: false
+          Component.onCompleted: born = true
           anchors.verticalCenter: parent.verticalCenter
-          width: modelData.active ? window.pillActiveWidth : window.pillSize
+          width: !born ? 0 : mark.active ? window.pillActiveWidth : window.pillSize
           height: window.pillSize
           radius: height / 2
-          color: modelData.active ? window.accent
-            : Qt.tint(window.fillColor, Util.alpha(window.ink, pillArea.containsMouse ? 0.7 : modelData.occupied ? 0.5 : 0.24))
-          Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+          color: mark.active ? window.accent
+            : Qt.tint(window.fillColor, Util.alpha(window.ink, pillArea.containsMouse ? 0.7 : mark.occupied ? 0.5 : 0.24))
+          Behavior on width { NumberAnimation { duration: Style.duration(200); easing.type: Easing.OutCubic } }
           Behavior on color { ColorAnimation { duration: 140 } }
           MouseArea {
             id: pillArea
@@ -789,8 +855,7 @@ PanelWindow {
             anchors.margins: -4
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: Quickshell.execDetached(["hyprctl", "dispatch",
-              "hl.dsp.focus({ workspace = \"" + pill.modelData.id + "\" })"])
+            onClicked: if (pill.mark.key) window.focusMark(pill.mark.key)
           }
         }
       }

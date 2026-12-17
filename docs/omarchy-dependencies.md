@@ -160,6 +160,13 @@ In glass mode the notch finds each rail panel's card, KeyboardPanel's `BorderSur
 - **Used by:** the workspace pills: `hyprctl dispatch 'hl.dsp.focus({ workspace = "<id>" })'`.
 - **Check:** click a pill.
 
+### Dynamic Workspaces order (optional)
+
+- **Status:** Public functions of Rajesh's own Dynamic Workspaces plugin (`hyperoot.workspaces`), not Omarchy's. Used only when its `backend.lua` is loaded in Hyprland.
+- **Used by:** the workspace pills: `hyprctl repl 'return o.dynamic_workspace_model("<monitor>")'` for the order (a JSON array of `{ key, active, occupied }`), and `o.focus_dynamic_workspace(<monitor>, <key>)` for a click, refreshed on Hyprland's workspace and window events.
+- **Check:** walk workspaces with Super+Down; the active pill moves one place right each time.
+- **Fallback:** if the call fails or returns nothing, the pills show the monitor's workspaces in ID order and a click uses the plain focus dispatch above.
+
 ### Layer rules and exclusive zones
 
 - **Status:** Hyprland behaviour.

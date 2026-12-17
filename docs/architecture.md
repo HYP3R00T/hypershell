@@ -69,7 +69,7 @@ Levels print as `0` background, `1` bottom, `2` top and `3` overlay. Windows are
 Notch Bar is selected as the bar (`bar.id` in `~/.config/omarchy/shell.json`). The host loads `Bar.qml`, which creates, per screen:
 
 - `NotchWindow.qml`: the notch.
-  - **Compact.** Workspace pills, a rolling clock, Omarchy's camera, update and keyboard-layout widgets when they are in `bar.layout`, the window layout glyph, a signal glyph and the battery.
+  - **Compact.** Workspace pills in navigation order (Dynamic Workspaces' logical order when its backend is loaded, read through `o.dynamic_workspace_model`, else ID order; a pill per workspace, and a switch only moves the active pill), a rolling clock, Omarchy's camera, update and keyboard-layout widgets when they are in `bar.layout`, the window layout glyph, a signal glyph and the battery.
   - **Hover island.** It grows into an island: the date, the playing track with progress and controls, and Omarchy's own quick toggles (`IslandQuick.qml`), from its Toggle menu and layout key: workspace layout (cycles tiling, scrolling, floating), stay awake, silence notifications, night light, screensaver and screen recording.
   - **Wi-Fi and Bluetooth lists** (`IslandRadioCard.qml`). The island grows into a list of networks or devices with an on/off switch. Actions run through `omarchy-network-wifi` and `omarchy-bluetooth`; a Wi-Fi password goes over stdin.
   - **Power card** (`IslandPowerCard.qml`). Lock, Suspend, Log out, Restart and Shut down, the last three with a confirm step.
